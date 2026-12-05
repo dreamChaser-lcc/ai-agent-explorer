@@ -8,46 +8,32 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.aiexplorer.researchagent.api.request.l1Tag.CreateTagRequestDto;
+import com.aiexplorer.researchagent.api.request.l1Tag.ListTagRequestDto;
 import com.aiexplorer.researchagent.api.request.l1Tag.UpdateTagRequestDto;
+import com.aiexplorer.researchagent.api.response.PageResponse;
 import com.aiexplorer.researchagent.api.vo.l1Tag.TagVo;
 import com.aiexplorer.researchagent.infrastructure.persistence.entity.l1Tag.TagEntity;
 import com.aiexplorer.researchagent.shared.exception.TagNameDuplicateException;
 import com.aiexplorer.researchagent.shared.exception.TagNotFoundException;
 
 /**
- * 标签应用服务（L2：分层重构 + 事务边界）。
+ * 标签应用服务（L2：分层重构 + 事务边界；L3：分页/排序/筛选）。
  *
  * <p><b>层级职责</b>：Controller 只做参数绑定；本层负责"业务规则 + 事务 + 转换"；
- * 持久化交给 {@link TagRepository}（接口，不直接依赖 MyBatis 的 TagMapper）。</p>
+ * 持久化交给 {@link TagRepository}（接口，不直接依赖 MyBatis）。</p>
  *
- * <p><b>业务规则</b>：</p>
- * <ul>
- *   <li>创建：重名检测（先查后插；L4 会用数据库唯一索引兜底并发窗口）；状态默认 ACTIVE；</li>
- *   <li>查询/更新/删除：不存在 → {@link TagNotFoundException}（→404）；</li>
- *   <li>更新：部分更新（null 字段不动），改名时校验重名（→409）。</li>
- * </ul>
+ * <p><b>事务边界</b>：写方法 {@code @Transactional}（传播 REQUIRED、RuntimeException 回滚）；
+ * 读方法 {@code @Transactional(readOnly = true)}。</p>
  *
- * <p><b>事务边界（L2 核心）</b>：</p>
- * <ul>
- *   <li>写方法（create/update/delete）：{@code @Transactional}——默认传播 REQUIRED
- *       （有事务就加入，没有就新建）；默认只对 RuntimeException 回滚（本域业务异常都是 RuntimeException）；</li>
- *   <li>读方法（get/list）：{@code @Transactional(readOnly = true)}——语义声明 + 只读连接优化。</li>
- * </ul>
- *
- * <p><b>三个事务失效坑（L2 实验验证过，代码里不要踩）</b>：</p>
- * <ol>
- *   <li><b>self-invocation</b>：本类内部 {@code this.xxx()} 调用带 @Transactional 的方法 → 不经过代理 → 事务不生效；</li>
- *   <li><b>private 方法</b>：@Transactional 加在 private 方法上完全无效（代理拦不到 private）；</li>
- *   <li><b>异常被吞</b>：try-catch 捕获异常后不抛出 → Spring 看不到异常 → 不回滚。</li>
- * </ol>
+ * <p><b>三个事务失效坑（L2 实验验证）</b>：self-invocation / private 方法 / 异常被吞。</p>
  */
 @Service
 public class TagService {
 
-    /** 持久化接口（依赖倒置：不依赖 MyBatis 的 TagMapper）。 */
+    /** 持久化接口（依赖倒置）。 */
     private final TagRepository tagRepository;
 
-    /** PO → VO 转换器（L2 从本类抽离）。 */
+    /** PO → VO 转换器。 */
     private final TagConverter tagConverter;
 
     public TagService(TagRepository tagRepository, TagConverter tagConverter) {
@@ -57,9 +43,6 @@ public class TagService {
 
     /**
      * 创建标签（写事务）。
-     *
-     * <p>为什么需要事务：查重（SELECT）+ 插入（INSERT）是两步，必须在同一事务里；
-     * 否则并发下"两个请求都没查到"会同时插入（L4 会用唯一索引兜底）。</p>
      *
      * @throws TagNameDuplicateException 名称已存在（→409）
      */
@@ -97,16 +80,71 @@ public class TagService {
         return entity == null ? null : tagConverter.toVo(entity);
     }
 
-    /** 全量列表（只读事务；排序由 SQL 决定：创建时间倒序）。 */
+    /**
+     * 分页列表（L3：分页 + 排序白名单 + 多条件筛选，只读事务）。
+     *
+     * <p><b>关键点</b>：</p>
+     * <ul>
+     *   <li>pageNum 从 1 开始（前端习惯），转成 offset = (pageNum-1)*pageSize；</li>
+     *   <li>PageResponse.page 用 0 起（项目通用壳的约定）→ 返回时 pageNum-1；</li>
+     *   <li>排序字段用<b>白名单</b>映射成物理列名（防 SQL 注入）；</li>
+     *   <li>count 与 list 必须同条件（否则 total 与数据不一致）。</li>
+     * </ul>
+     *
+     * @throws IllegalArgumentException 排序字段/方向非法（→400 INVALID_PARAMETER）
+     */
     @Transactional(readOnly = true)
-    public List<TagVo> listTags() {
-        return tagRepository.findAll().stream().map(tagConverter::toVo).toList();
+    public PageResponse<TagVo> listTags(ListTagRequestDto query) {
+        int pageNum = Math.max(query.getPageNum(), 1);
+        int pageSize = Math.min(Math.max(query.getPageSize(), 1), 100);
+        int offset = (pageNum - 1) * pageSize;
+
+        String sortColumn = resolveSortColumn(query.getSort());
+        String sortDir = resolveSortDir(query.getSort());
+
+        long total = tagRepository.countBy(query.getStatus(), query.getKeyword());
+        TagQuery pageQuery = new TagQuery(offset, pageSize, sortColumn, sortDir,
+                query.getStatus(), query.getKeyword());
+        List<TagEntity> rows = tagRepository.findByPage(pageQuery);
+
+        List<TagVo> content = rows.stream().map(tagConverter::toVo).toList();
+        int totalPages = (int) Math.ceil(total / (double) pageSize);
+        return new PageResponse<TagVo>(content, pageNum - 1, pageSize, total, totalPages);
     }
 
     /**
-     * 更新标签（写事务，部分更新）。
+     * 排序字段白名单：createTime → create_time、name → name、updateTime → update_time。
      *
-     * <p>null 字段表示"不修改"；改名时校验重名。</p>
+     * <p>为什么不能直接把用户输入拼进 ORDER BY：SQL 注入。</p>
+     */
+    private String resolveSortColumn(String sort) {
+        String field = sort == null ? "createTime" : sort.split(",")[0].trim();
+        return switch (field) {
+            case "createTime" -> "create_time";
+            case "name" -> "name";
+            case "updateTime" -> "update_time";
+            default -> throw new IllegalArgumentException("sort 只支持 createTime / name / updateTime");
+        };
+    }
+
+    /** 排序方向白名单：asc/desc（默认 desc）。 */
+    private String resolveSortDir(String sort) {
+        if (sort == null) {
+            return "DESC";
+        }
+        String[] parts = sort.split(",");
+        if (parts.length < 2) {
+            return "DESC";
+        }
+        String dir = parts[1].trim().toUpperCase();
+        if (!"ASC".equals(dir) && !"DESC".equals(dir)) {
+            throw new IllegalArgumentException("sort 方向只支持 asc / desc");
+        }
+        return dir;
+    }
+
+    /**
+     * 更新标签（写事务，部分更新）：不存在 404；改名冲突 409。
      *
      * @throws TagNotFoundException      不存在（→404）
      * @throws TagNameDuplicateException 新名称已存在（→409）
@@ -133,7 +171,7 @@ public class TagService {
     }
 
     /**
-     * 删除标签（写事务）。
+     * 删除标签（写事务）：不存在抛 404。
      *
      * @throws TagNotFoundException 不存在（→404）
      */
@@ -143,12 +181,7 @@ public class TagService {
         tagRepository.deleteById(id);
     }
 
-    /**
-     * 统一"取不到就 404"，避免每个方法重复 if。
-     *
-     * <p>注意：本方法是 private，即使加 @Transactional 也不会生效（事务失效坑 #2）；
-     * 它被 public 方法调用时，已经处在那些方法的代理事务里（这正是我们想要的）。</p>
-     */
+    /** 统一"取不到就 404"。 */
     private TagEntity requireExisting(UUID id) {
         TagEntity entity = tagRepository.findById(id);
         if (entity == null) {

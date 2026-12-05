@@ -1,0 +1,68 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<!--
+  任务-标签关联表（task_tag）的 SQL 映射（L3）。
+
+  ★ 关键约定：
+    1. namespace 必须等于 TaskTagMapper 接口全限定名
+    2. 两个 JOIN：
+       - selectTagsByTaskId：task_tag JOIN l1_tag（任务 → 标签）
+       - selectTasksByTagId：task_tag JOIN research_task（标签 → 任务）
+    3. JOIN 的 WHERE 条件列必须命中索引（tag_id / task_id）——见 L3 的 EXPLAIN 验证
+-->
+<mapper namespace="com.aiexplorer.researchagent.infrastructure.persistence.store.mybatis.l1Tag.TaskTagMapper">
+
+    <!-- ==================== 打标签 ==================== -->
+    <insert id="insert">
+        INSERT INTO task_tag (task_id, tag_id, create_time)
+        VALUES (#{taskId}, #{tagId}, #{createTime})
+    </insert>
+
+    <!-- ==================== 取消标签 ==================== -->
+    <delete id="delete">
+        DELETE FROM task_tag
+        WHERE task_id = #{taskId}
+          AND tag_id = #{tagId}
+    </delete>
+
+    <!-- ==================== 关系是否存在 ==================== -->
+    <select id="countByTaskAndTag" resultType="int">
+        SELECT COUNT(*)
+        FROM task_tag
+        WHERE task_id = #{taskId}
+          AND tag_id = #{tagId}
+    </select>
+
+    <!-- ==================== 任务的标签（JOIN l1_tag） ==================== -->
+    <select id="selectTagsByTaskId"
+            resultType="com.aiexplorer.researchagent.infrastructure.persistence.entity.l1Tag.TagEntity">
+        SELECT
+            t.id, t.name, t.description, t.status, t.create_time, t.update_time
+        FROM task_tag tt
+        JOIN l1_tag t ON t.id = tt.tag_id
+        WHERE tt.task_id = #{taskId}
+        ORDER BY tt.create_time DESC
+    </select>
+
+    <!-- ==================== 标签下的任务（JOIN research_task，分页） ==================== -->
+    <select id="selectTasksByTagId"
+            resultType="com.aiexplorer.researchagent.infrastructure.persistence.entity.l1Tag.TaskBriefEntity">
+        SELECT
+            t.id, t.task_no, t.title, t.status, t.created_at
+        FROM task_tag tt
+        JOIN research_task t ON t.id = tt.task_id
+        WHERE tt.tag_id = #{tagId}
+        ORDER BY tt.create_time DESC
+        LIMIT #{size} OFFSET #{offset}
+    </select>
+
+    <!-- 统计（与 selectTasksByTagId 同条件） -->
+    <select id="countTasksByTagId" resultType="long">
+        SELECT COUNT(*)
+        FROM task_tag
+        WHERE tag_id = #{tagId}
+    </select>
+
+</mapper>

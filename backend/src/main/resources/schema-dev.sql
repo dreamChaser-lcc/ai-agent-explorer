@@ -192,3 +192,17 @@ CREATE TABLE IF NOT EXISTS l1_tag (
 
 CREATE UNIQUE INDEX IF NOT EXISTS idx_l1_tag_name ON l1_tag (name);
 CREATE INDEX IF NOT EXISTS uk_l1_tag_name ON l1_tag (status);
+
+-- ============================================================
+-- L3 任务-标签关联表（多对多）
+-- ============================================================
+CREATE TABLE IF NOT EXISTS task_tag (
+    task_id     UUID NOT NULL,
+    tag_id      UUID NOT NULL,
+    create_time TIMESTAMP WITH TIME ZONE NOT NULL,
+    -- 复合主键 = 天然唯一：同一任务同一标签只能打一次（L4 幂等会用到）
+    PRIMARY KEY (task_id, tag_id)
+);
+
+-- 查"标签下的任务"走这个索引（tag_id 为条件）
+CREATE INDEX IF NOT EXISTS idx_task_tag_tag_id ON task_tag (tag_id);

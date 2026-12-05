@@ -7,15 +7,28 @@
 
   ★ 关键约定：
     1. namespace 必须与 TagMapper 接口全限定名一字不差
-       （多一个子包/少一个子包都会报 Invalid bound statement (not found)）
-    2. 参数名与接口 @Param 一致（po / id / name）
-    3. 时间字段 create_time / update_time 由 Service 传入（Java 侧生成），SQL 不写 NOW()
+    2. 参数名与接口 @Param 一致（po / id / name / offset / size / ...）
+    3. 分页：ORDER BY 必须在 LIMIT/OFFSET 之前；offset 由 Service 算好传进来
+       （MyBatis 的 #{} 里不能写表达式，如 #{pageSize * (pageNum - 1)} 是错的）
+    4. 排序列名用 ${}（拼接），但必须由 Service 白名单校验后传入（防 SQL 注入）
 -->
 <mapper namespace="com.aiexplorer.researchagent.infrastructure.persistence.store.mybatis.l1Tag.TagMapper">
 
     <!-- 公共列清单：避免每个 select 重复写 6 个字段 -->
     <sql id="Base_Column_List">
         id, name, description, status, create_time, update_time
+    </sql>
+
+    <!-- 公共筛选条件：分页查询和 count 必须共用，保证 total 与 list 一致 -->
+    <sql id="Query_Where">
+        <where>
+            <if test="status != null and status != ''">
+                AND status = #{status}
+            </if>
+            <if test="keyword != null and keyword != ''">
+                AND name LIKE CONCAT('%', #{keyword}, '%')
+            </if>
+        </where>
     </sql>
 
     <!-- ==================== 新增 ==================== -->
@@ -44,12 +57,29 @@
     </select>
 
     <!-- ==================== 查询（列表） ==================== -->
-    <!-- 列表固定按创建时间倒序（L3 会在此基础上加分页） -->
+    <!-- 全量列表（L1 遗留，保留兼容） -->
     <select id="selectAll" resultType="com.aiexplorer.researchagent.infrastructure.persistence.entity.l1Tag.TagEntity">
         SELECT
             <include refid="Base_Column_List"/>
         FROM l1_tag
         ORDER BY create_time DESC
+    </select>
+
+    <!-- 分页查询：动态筛选 + 白名单排序 + LIMIT/OFFSET -->
+    <select id="selectPage" resultType="com.aiexplorer.researchagent.infrastructure.persistence.entity.l1Tag.TagEntity">
+        SELECT
+            <include refid="Base_Column_List"/>
+        FROM l1_tag
+        <include refid="Query_Where"/>
+        ORDER BY ${sortColumn} ${sortDir}
+        LIMIT #{size} OFFSET #{offset}
+    </select>
+
+    <!-- 统计（与 selectPage 共用 Query_Where，保证 total 一致） -->
+    <select id="countBy" resultType="long">
+        SELECT COUNT(*)
+        FROM l1_tag
+        <include refid="Query_Where"/>
     </select>
 
     <!-- ==================== 更新 ==================== -->

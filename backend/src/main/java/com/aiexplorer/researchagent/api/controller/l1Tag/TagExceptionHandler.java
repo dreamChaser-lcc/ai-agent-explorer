@@ -2,6 +2,7 @@ package com.aiexplorer.researchagent.api.controller.l1Tag;
 
 import com.aiexplorer.researchagent.api.response.ApiError;
 import com.aiexplorer.researchagent.shared.enums.ErrorCode;
+import com.aiexplorer.researchagent.shared.exception.TagAlreadyBoundException;
 import com.aiexplorer.researchagent.shared.exception.TagNameDuplicateException;
 import com.aiexplorer.researchagent.shared.exception.TagNotFoundException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -32,7 +33,7 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
  */
 @Slf4j
 @Order(Ordered.HIGHEST_PRECEDENCE)
-@RestControllerAdvice(assignableTypes = TagController.class)
+@RestControllerAdvice(assignableTypes = {TagController.class, TaskTagController.class})
 public class TagExceptionHandler {
 
     /** 标签不存在 → 404。 */
@@ -49,5 +50,22 @@ public class TagExceptionHandler {
     public ApiError handleTagNameDuplicate(TagNameDuplicateException exception, HttpServletRequest request) {
         log.warn("[Tag] 标签名重复 name={} path={}", exception.getName(), request.getRequestURI());
         return ApiError.of(ErrorCode.TAG_NAME_DUPLICATE, exception.getMessage(), request.getRequestURI());
+    }
+
+    /** 参数非法（L3：如排序字段不在白名单）→ 400。 */
+    @ExceptionHandler(IllegalArgumentException.class)
+    @ResponseStatus(HttpStatus.BAD_REQUEST)
+    public ApiError handleIllegalArgument(IllegalArgumentException exception, HttpServletRequest request) {
+        log.warn("[Tag] 参数非法: {} path={}", exception.getMessage(), request.getRequestURI());
+        return ApiError.of(ErrorCode.INVALID_PARAMETER, exception.getMessage(), request.getRequestURI());
+    }
+
+    /** 标签已绑定到任务（L3 重复打标签）→ 409。 */
+    @ExceptionHandler(TagAlreadyBoundException.class)
+    @ResponseStatus(HttpStatus.CONFLICT)
+    public ApiError handleTagAlreadyBound(TagAlreadyBoundException exception, HttpServletRequest request) {
+        log.warn("[Tag] 重复绑定 tag={} task={} path={}",
+                exception.getTagId(), exception.getTaskId(), request.getRequestURI());
+        return ApiError.of(ErrorCode.TAG_ALREADY_BOUND, exception.getMessage(), request.getRequestURI());
     }
 }

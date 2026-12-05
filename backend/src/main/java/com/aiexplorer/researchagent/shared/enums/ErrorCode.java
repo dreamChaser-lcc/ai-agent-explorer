@@ -72,6 +72,9 @@ public enum ErrorCode {
     /** 标签名重复（L1 标签域）。 */
     TAG_NAME_DUPLICATE("TAG_NAME_DUPLICATE", "标签名已存在", HttpStatus.CONFLICT),
 
+    /** 标签已绑定到该任务（L3 多对多重复打标签）。 */
+    TAG_ALREADY_BOUND("TAG_ALREADY_BOUND", "标签已绑定到该任务", HttpStatus.CONFLICT),
+
     /** 未预期异常（兜底 500）。 */
     INTERNAL_ERROR("INTERNAL_ERROR", "服务器内部错误", HttpStatus.INTERNAL_SERVER_ERROR);
 

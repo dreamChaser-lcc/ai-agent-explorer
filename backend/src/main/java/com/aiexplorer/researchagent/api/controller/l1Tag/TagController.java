@@ -1,11 +1,11 @@
 package com.aiexplorer.researchagent.api.controller.l1Tag;
 
-import java.util.List;
 import java.util.UUID;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
@@ -15,7 +15,9 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.aiexplorer.researchagent.api.request.l1Tag.CreateTagRequestDto;
+import com.aiexplorer.researchagent.api.request.l1Tag.ListTagRequestDto;
 import com.aiexplorer.researchagent.api.request.l1Tag.UpdateTagRequestDto;
+import com.aiexplorer.researchagent.api.response.PageResponse;
 import com.aiexplorer.researchagent.api.vo.l1Tag.TagVo;
 import com.aiexplorer.researchagent.application.service.l1Tag.TagService;
 
@@ -67,11 +69,17 @@ public class TagController {
         return tagService.getTagById(id);
     }
 
-    /** 查询标签列表：全量返回（L3 加分页），按创建时间倒序。 */
+    /**
+     * 分页查询标签列表（L3：分页 + 排序 + 筛选）。
+     *
+     * <p>★ 用 {@code @ModelAttribute}（不是 @RequestBody）：GET 请求的参数在 URL 上，
+     * Spring 会按字段名把 query 参数绑定到 DTO。</p>
+     */
     @GetMapping
-    @Operation(summary = "查询标签列表", description = "全量返回（分页在 L3 加），按创建时间倒序")
-    public List<TagVo> list() {
-        return tagService.listTags();
+    @Operation(summary = "分页查询标签列表",
+            description = "支持 pageNum/pageSize/sort/status/keyword；排序默认 createTime,desc（白名单）")
+    public PageResponse<TagVo> list(@Valid @ModelAttribute ListTagRequestDto query) {
+        return tagService.listTags(query);
     }
 
     /** 更新标签（部分更新，字段可空）：成功 200；不存在 404；改名冲突 409。 */
