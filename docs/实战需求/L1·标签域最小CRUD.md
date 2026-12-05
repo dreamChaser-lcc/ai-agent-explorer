@@ -261,79 +261,645 @@ DTO/VO = 一次性传输对象 → @Data 随便用。
 ---
 
 <a id="l1-10"></a>
-## 附录 A：L1 用到的注解总览（含类似注解对比）
+## 附录 A：L1 注解详解（一个注解一节：作用 / 参数 / 示例 / 对比）
 
-> 每条：**注解 → 用在哪 → 作用 → 类似注解（对比）→ 本项目为什么选它**。
+> 规则（自 L2 起）：每个注解单独一节——**作用 → 参数表 → 示例传值 → 类似注解对比**。
 
-### A1. Web 层（接口定义）
+---
 
-| 注解 | 用在哪 | 作用 | 类似 / 对比 | 选择理由 |
+### A1. `@RestController`
+
+**作用**：声明 REST 控制器，方法返回值直接序列化为 JSON 写回响应体。
+
+| 参数 | 类型 | 默认 | 示例 | 说明 |
 |---|---|---|---|---|
-| `@RestController` | TagController 类 | 声明 REST 控制器，方法返回体直接写 JSON | `@Controller`（返回视图名，需配 `@ResponseBody`） | 纯 JSON API 用 `@RestController` 最省事 |
-| `@RequestMapping` | 类（`/api/tags`） | 类级路径前缀 + 可限定 method/consumes | `@GetMapping` 等派生注解（更语义化） | 类级统一前缀用它，方法级用派生注解 |
-| `@PostMapping` / `@GetMapping` / `@PutMapping` / `@DeleteMapping` | 5 个方法 | 语义化 HTTP 方法 + 路径 | `@RequestMapping(method=RequestMethod.X)` | 派生注解更短、可读性更好 |
-| `@PathVariable` | getById/update/delete 的 `UUID id` | 绑定 URL 路径里的 `{id}` | `@RequestParam`（取 `?id=`）、`@RequestBody`（取 JSON 体） | `{id}` 在路径里 → 必须 `@PathVariable` |
-| `@RequestBody` | create/update 的 DTO 参数 | 把请求体 JSON 反序列化成对象 | `@RequestParam`（表单/查询参数）、`@ModelAttribute`（表单绑定） | REST 传 JSON → 用 `@RequestBody` |
-| `@ResponseStatus` | create（201）/ delete（204） | 指定成功响应的 HTTP 状态码 | `ResponseEntity<T>`（更灵活：可带 header/多状态） | 成功码固定时 `@ResponseStatus` 更简洁；需要动态状态才用 `ResponseEntity` |
+| 无 | — | — | `@RestController` | 该注解无参数 |
 
-### A2. 参数校验（Jakarta Validation）
+**示例**：
 
-| 注解 | 用在哪 | 作用 | 类似 / 对比 | 选择理由 |
-|---|---|---|---|---|
-| `@Valid` | Controller 方法参数 | 触发 Bean Validation 校验 DTO | `@Validated`（Spring 的，支持分组校验）、手动 `if` 校验 | 简单场景 `@Valid` 够用；需要分组/方法级校验用 `@Validated` |
-| `@NotBlank` | name | 非 null 且去空格后非空 | `@NotNull`（只判 null，空串能过）、`@NotEmpty`（判 null+空集合/空串，空格能过） | 字符串必填 → `@NotBlank` 最严格 |
-| `@Size(min,max)` | name / description | 长度范围 | `@Length`（Hibernate 特有）、`@Min/@Max`（数值） | 标准 Bean Validation，跨实现通用 |
-| `@Pattern(regexp=...)` | name / status | 正则匹配 | 自定义 `@Constraint`（复杂规则） | 单条正则用 `@Pattern` 即可 |
-
-### A3. 分层与持久化（MyBatis）
-
-| 注解 | 用在哪 | 作用 | 类似 / 对比 | 选择理由 |
-|---|---|---|---|---|
-| `@Service` | TagService 类 | 标记服务层组件（`@Component` 的语义化特化） | `@Component`（通用）、`@Repository`（DAO 层，带异常翻译） | 业务编排层用 `@Service`，语义清晰 |
-| `@Mapper` | TagMapper 接口 | 告诉 MyBatis 这是 Mapper 接口（启动时生成代理） | `@MapperScan`（包级扫描，启动类上）、`@Repository`（不生成 MyBatis 代理） | 单个接口 `@Mapper` 最直接；Mapper 多了才用 `@MapperScan` |
-| `@Param` | TagMapper 方法参数 | 给 SQL 里的 `#{名字}` 起名 | 单参数（MyBatis 会自动用参数名，可省略）；`@MapKey`（返回 Map 时用） | 多参数/PO 参数必须 `@Param` 起名，否则 XML 取不到 |
-
-### A4. Lombok（实体 / DTO）
-
-| 注解 | 用在哪 | 作用 | 类似 / 对比 | 选择理由 |
-|---|---|---|---|---|
-| `@Getter` / `@Setter` | TagEntity | 生成 getter/setter | `@Data`（含 toString/equals/hashCode/构造器） | **实体不要 toString/equals/hashCode**（日志爆炸/hashCode 不稳定）——见「二点五 PO 注解规范」 |
-| `@NoArgsConstructor` | TagEntity | 生成无参构造 | `@AllArgsConstructor`（全参）、`@RequiredArgsConstructor`（final 字段） | MyBatis/JPA 反射实例化需要**无参构造** |
-| `@Data` | CreateTagRequestDto / UpdateTagRequestDto | Getter+Setter+ToString+EqualsAndHashCode+RequiredArgsConstructor | `@Value`（不可变 + 全 final）、`@Builder`（链式构建） | **DTO 无持久化语义**，@Data 风险小、写起来快 |
-| `@Builder`（未用，备选） | — | 链式构造（适合参数多的对象） | 构造器 / setter | L1 字段少，暂不需要 |
-| `@Slf4j` | TagExceptionHandler | 生成 `log` 变量（SLF4J Logger） | `@Log4j2`（Log4j2）、手动 `LoggerFactory.getLogger(...)` | Spring Boot 默认 SLF4J → `@Slf4j` 最合适 |
-
-### A5. 异常处理
-
-| 注解 | 用在哪 | 作用 | 类似 / 对比 | 选择理由 |
-|---|---|---|---|---|
-| `@ExceptionHandler` | TagExceptionHandler 方法 | 声明"处理哪类异常" | `HandlerExceptionResolver`（更底层，可实现接口）、`ResponseStatusException`（抛异常自带状态码） | 声明式、集中管理，最常用 |
-| `@RestControllerAdvice` | TagExceptionHandler 类 | 全局（或指定 Controller）异常处理 + 返回 JSON | `@ControllerAdvice`（返回视图时用）、`@RestControllerAdvice(assignableTypes=...)`（限定范围） | 用 `assignableTypes` 精确限定到 TagController |
-| `@Order(Ordered.HIGHEST_PRECEDENCE)` | TagExceptionHandler 类 | 指定 Advice 优先级（越小越先） | `Ordered` 接口（实现 getOrder）、`@Priority`（Java 标准注解） | **必须最高优先级**，否则被全局 `Exception.class` 兜底抢走（→500）——本项目踩过 |
-
-### A6. 接口文档（SpringDoc / OpenAPI 3）
-
-| 注解（新） | 旧版（Swagger 2） | 用在哪 | 作用 |
-|---|---|---|---|
-| `@Tag(name, description)` | `@Api` | TagController 类 | 接口分组（Swagger UI 的折叠面板名） |
-| `@Operation(summary, description)` | `@ApiOperation` | 5 个方法 | 单个接口的说明 |
-| `@Parameter(description, required)` | `@ApiParam` | 3 个路径参数 | 单个参数的说明 |
-| `@Schema(name, description, example)` | `@ApiModel` / `@ApiModelProperty` | TagVo / DTO | 模型（类）与字段说明 + 示例值 |
-
-```text
-★ SpringDoc（OpenAPI 3）用 io.swagger.v3.oas.annotations.*
-  旧版 Swagger 2 用 io.swagger.annotations.*（项目已升级，别混用）
+```java
+@RestController
+@RequestMapping("/api/tags")
+@Tag(name = "标签管理", description = "L1 标签域")
+public class TagController { ... }
 ```
 
-### A7. 一个"没加但故意不加"的注解
+**对比 / 替代**：
 
-| 注解 | 为什么不用 |
-|---|---|
-| `@Table(name="l1_tag")`（JPA） | 本项目持久化层用 **MyBatis**，加 JPA 注解会误导读者、也可能被 JPA 自动配置扫描；表名映射由 **XML 里的 SQL** 决定（`INSERT INTO l1_tag`） |
+- `@Controller`：返回视图名（JSP/Thymeleaf），需加 `@ResponseBody` 才返回 JSON
+- `@RestController` = `@Controller` + `@ResponseBody`（纯 JSON API 用这个，本项目）
+
+---
+
+### A2. `@RequestMapping`
+
+**作用**：类/方法级路径映射；类级做统一前缀，可限定 HTTP 方法、参数、媒体类型。
+
+| 参数 | 类型 | 默认 | 示例 | 说明 |
+|---|---|---|---|---|
+| `value` / `path` | `String[]` | `{}` | `@RequestMapping("/api/tags")` | 路径（数组可配多个） |
+| `method` | `RequestMethod[]` | 全部 | `method = RequestMethod.GET` | 限定 HTTP 方法 |
+| `params` | `String[]` | `{}` | `params = "version=1"` | 要求请求带指定参数 |
+| `headers` | `String[]` | `{}` | `headers = "X-API-VERSION=2"` | 要求指定请求头 |
+| `consumes` | `String[]` | 全部 | `consumes = "application/json"` | 限定 Content-Type |
+| `produces` | `String[]` | 全部 | `produces = "application/json"` | 限定响应类型 |
+
+**示例**：
+
+```java
+@RestController
+@RequestMapping(value = "/api/tags", produces = "application/json")   // 类级：前缀 + 响应类型
+public class TagController { ... }
+```
+
+**对比 / 替代**：
+
+- `@GetMapping` / `@PostMapping` 等派生注解：更短、语义化（方法级推荐）
+- 类级统一前缀用 `@RequestMapping`，方法级用派生注解（本项目）
+
+---
+
+### A3. `@GetMapping` / `@PostMapping` / `@PutMapping` / `@DeleteMapping`
+
+**作用**：`@RequestMapping` 的派生注解——固定 HTTP 方法 + 路径，可读性更好。
+
+| 参数 | 类型 | 默认 | 示例 | 说明 |
+|---|---|---|---|---|
+| `value` / `path` | `String[]` | `{}` | `@GetMapping("/{id}")` | 路径 |
+| `params` | `String[]` | `{}` | `params = "type=all"` | 要求请求参数 |
+| `headers` | `String[]` | `{}` | — | 要求请求头 |
+| `produces` | `String[]` | 全部 | `produces = "application/json"` | 响应类型 |
+| `consumes` | `String[]` | 全部 | `consumes = "application/json"` | 请求类型 |
+
+**示例**：
+
+```java
+@PostMapping                                        // 创建（201）
+@ResponseStatus(HttpStatus.CREATED)
+public TagVo create(@RequestBody @Valid CreateTagRequestDto dto) { ... }
+
+@GetMapping("/{id}")                                // 按 id 查
+public TagVo getById(@PathVariable UUID id) { ... }
+
+@PutMapping("/{id}")                                // 更新
+public TagVo update(@PathVariable UUID id, @RequestBody @Valid UpdateTagRequestDto dto) { ... }
+
+@DeleteMapping("/{id}")                             // 删除（204）
+@ResponseStatus(HttpStatus.NO_CONTENT)
+public void delete(@PathVariable UUID id) { ... }
+```
+
+**对比 / 替代**：
+
+- `@RequestMapping(method = RequestMethod.POST)`：等价但更啰嗦
+- 派生注解 = `@RequestMapping` + 固定 method（本项目全用派生注解）
+
+---
+
+### A4. `@PathVariable`
+
+**作用**：把 URL 路径里的 `{id}` 绑定到方法参数。
+
+| 参数 | 类型 | 默认 | 示例 | 说明 |
+|---|---|---|---|---|
+| `value` / `name` | `String` | 参数名 | `@PathVariable("tagId") UUID id` | 路径变量名（省略则用参数名） |
+| `required` | `boolean` | `true` | `@PathVariable(required = false)` | 是否必须存在 |
+
+**示例**：
+
+```java
+@GetMapping("/{id}")
+public TagVo getById(@PathVariable UUID id) { ... }          // 省略 value，用参数名 id 匹配 {id}
+```
+
+**对比 / 替代**：
+
+- `@RequestParam`：取查询参数（`?id=xxx`）或表单参数
+- `@RequestBody`：取请求体（JSON）
+- **路径里有 `{id}` → 必须 `@PathVariable`**（本项目 getById/update/delete 都是）
+
+---
+
+### A5. `@RequestBody`
+
+**作用**：把请求体（JSON）反序列化为方法参数对象。
+
+| 参数 | 类型 | 默认 | 示例 | 说明 |
+|---|---|---|---|---|
+| `required` | `boolean` | `true` | `@RequestBody(required = false)` | 请求体是否必须 |
+| `value` / `name` | `String` | — | `@RequestBody("dto")` | 参数名（少用） |
+
+**示例**：
+
+```java
+@PostMapping
+public TagVo create(@RequestBody @Valid CreateTagRequestDto dto) { ... }
+```
+
+**对比 / 替代**：
+
+- `@RequestParam`：表单/查询参数（`?name=x`）
+- `@ModelAttribute`：表单字段绑定到对象（非 JSON）
+- **REST 传 JSON → 必须 `@RequestBody`**（注意 import 来自 spring，不是 swagger）
+
+---
+
+### A6. `@ResponseStatus`
+
+**作用**：指定方法成功返回时的 HTTP 状态码（默认 200）。
+
+| 参数 | 类型 | 默认 | 示例 | 说明 |
+|---|---|---|---|---|
+| `code` / `value` | `HttpStatus` | 200 | `@ResponseStatus(HttpStatus.CREATED)` | 状态码 |
+| `reason` | `String` | `""` | `@ResponseStatus(code = HttpStatus.FORBIDDEN, reason = "无权限")` | 原因短语 |
+
+**示例**：
+
+```java
+@PostMapping
+@ResponseStatus(HttpStatus.CREATED)      // 创建 → 201
+public TagVo create(...) { ... }
+
+@DeleteMapping("/{id}")
+@ResponseStatus(HttpStatus.NO_CONTENT)   // 删除 → 204
+public void delete(...) { ... }
+```
+
+**对比 / 替代**：
+
+- `ResponseEntity<T>`：更灵活（可带 header、动态状态码）
+- 状态码固定 → `@ResponseStatus` 更简洁（本项目）
+
+---
+
+### A7. `@Valid`
+
+**作用**：触发 Bean Validation 校验（DTO 上的 `@NotBlank/@Size/@Pattern` 才会生效）。
+
+| 参数 | 类型 | 默认 | 示例 | 说明 |
+|---|---|---|---|---|
+| 无 | — | — | `@Valid @RequestBody CreateTagRequestDto dto` | 无参数 |
+
+**示例**：
+
+```java
+@PostMapping
+public TagVo create(@RequestBody @Valid CreateTagRequestDto dto) { ... }
+```
+
+**对比 / 替代**：
+
+- `@Validated`（Spring 版）：支持**分组校验**（`@Validated(CreateGroup.class)`）和方法级校验
+- 简单场景 `@Valid` 够用；需要"创建校验一组、更新校验另一组"才用 `@Validated`
+
+---
+
+### A8. `@NotBlank`
+
+**作用**：字符串非 null **且** 去掉首尾空格后非空。
+
+| 参数 | 类型 | 默认 | 示例 | 说明 |
+|---|---|---|---|---|
+| `message` | `String` | 默认提示 | `message = "标签名称不能为空"` | 校验失败提示 |
+| `groups` | `Class[]` | `{}` | `groups = CreateGroup.class` | 分组 |
+| `payload` | `Class[]` | `{}` | — | 载荷（少用） |
+
+**示例**：
+
+```java
+@NotBlank(message = "标签名称不能为空")
+private String name;
+```
+
+**对比 / 替代**：
+
+- `@NotNull`：只判 null（`""`、`"   "` 能过）
+- `@NotEmpty`：判 null + 空串（`"   "` 空格能过）
+- **字符串必填 → `@NotBlank` 最严格**（本项目）
+
+---
+
+### A9. `@Size`
+
+**作用**：字符串/集合的长度范围。
+
+| 参数 | 类型 | 默认 | 示例 | 说明 |
+|---|---|---|---|---|
+| `min` | `int` | `0` | `min = 2` | 最小长度 |
+| `max` | `int` | `Integer.MAX_VALUE` | `max = 32` | 最大长度 |
+| `message` | `String` | 默认提示 | `message = "长度需在 2~32"` | 提示 |
+| `groups` | `Class[]` | `{}` | — | 分组 |
+
+**示例**：
+
+```java
+@Size(min = 2, max = 32, message = "标签名称长度需在 2~32 个字符之间")
+private String name;
+```
+
+**对比 / 替代**：
+
+- `@Length`（Hibernate 特有）：效果类似但非标准
+- `@Min/@Max`：数值范围（不是长度）
+- 长度 → `@Size`（标准 Bean Validation）
+
+---
+
+### A10. `@Pattern`
+
+**作用**：正则匹配校验。
+
+| 参数 | 类型 | 默认 | 示例 | 说明 |
+|---|---|---|---|---|
+| `regexp` | `String` | — | `regexp = "^[\\w\\u4e00-\\u9fa5-]+$"` | 正则 |
+| `message` | `String` | 默认提示 | `message = "只能包含中文/字母/数字/-/_"` | 提示 |
+| `flags` | `Pattern.Flag[]` | `{}` | `flags = Pattern.Flag.CASE_INSENSITIVE` | 正则选项 |
+
+**示例**：
+
+```java
+@Pattern(regexp = "^[\\w\\u4e00-\\u9fa5-]+$", message = "标签名称只能包含中文、字母、数字、连字符或下划线")
+private String name;
+```
+
+**对比 / 替代**：
+
+- 自定义 `@Constraint`：复杂规则（如"不能包含敏感词"）
+- 单条正则 → `@Pattern` 足够（本项目）
+
+---
+
+### A11. `@Service`
+
+**作用**：标记服务层组件（`@Component` 的语义化特化），Spring 启动时扫描注册为 Bean。
+
+| 参数 | 类型 | 默认 | 示例 | 说明 |
+|---|---|---|---|---|
+| `value` | `String` | 类名首字母小写 | `@Service("tagService")` | bean 名 |
+
+**示例**：
+
+```java
+@Service
+public class TagService { ... }          // bean 名 = tagService
+```
+
+**对比 / 替代**：
+
+- `@Component`：通用组件（语义弱）
+- `@Repository`：持久层（带异常翻译）
+- 业务编排层 → `@Service`（语义清晰，本项目）
+
+---
+
+### A12. `@Mapper`
+
+**作用**：让 MyBatis 扫描到该接口并生成代理实现（注册为 Bean）。
+
+| 参数 | 类型 | 默认 | 示例 | 说明 |
+|---|---|---|---|---|
+| 无 | — | — | `@Mapper` | 无参数 |
+
+**示例**：
+
+```java
+@Mapper
+public interface TagMapper {
+    int insert(@Param("po") TagEntity po);
+}
+```
+
+**对比 / 替代**：
+
+- `@MapperScan("包名")`：包级批量扫描（加在启动类/配置类上）——Mapper 多时用
+- `@Repository`：不会生成 MyBatis 代理（只是组件标记）
+- **接口上没 @Mapper（也没被 @MapperScan 扫到）→ 启动报 `required a bean of type TagMapper`**（本项目踩过）
+
+---
+
+### A13. `@Param`
+
+**作用**：给 SQL 里的 `#{名字}` 起名（多参数/对象参数时必须）。
+
+| 参数 | 类型 | 默认 | 示例 | 说明 |
+|---|---|---|---|---|
+| `value` | `String` | — | `@Param("po")` | SQL 中引用名 |
+
+**示例**：
+
+```java
+int insert(@Param("po") TagEntity po);
+// XML: INSERT INTO l1_tag (...) VALUES (#{po.id}, #{po.name}, ...)
+
+TagEntity selectById(@Param("id") UUID id);
+// XML: WHERE id = #{id}
+```
+
+**对比 / 替代**：
+
+- 单参数（无 @Param）：MyBatis 会自动用参数名（但依赖编译参数 `-parameters`，不保险）
+- `@MapKey`：返回 `Map` 时指定 key 字段
+- **多参数/对象参数 → 必须 @Param**（本项目）
+
+---
+
+### A14. `@Getter` / `@Setter`
+
+**作用**：Lombok 编译期生成所有字段的 getter/setter。
+
+| 参数 | 类型 | 默认 | 示例 | 说明 |
+|---|---|---|---|---|
+| 无 | — | — | `@Getter @Setter` | 无参数 |
+| `lazy`（仅 @Getter） | `boolean` | `false` | `@Getter(lazy = true)` | 懒加载（少用） |
+
+**示例**：
+
+```java
+@Getter
+@Setter
+@NoArgsConstructor
+public class TagEntity {
+    private UUID id;
+    private String name;
+}
+```
+
+**对比 / 替代**：
+
+- `@Data`：包含 getter/setter **+ toString/equals/hashCode/构造器**（实体不要——见「二点五 PO 注解规范」）
+- **实体只需 @Getter/@Setter**（本项目）
+
+---
+
+### A15. `@NoArgsConstructor`
+
+**作用**：生成无参构造器（MyBatis/JPA 反射实例化需要）。
+
+| 参数 | 类型 | 默认 | 示例 | 说明 |
+|---|---|---|---|---|
+| `access` | `AccessLevel` | `PUBLIC` | `@NoArgsConstructor(access = AccessLevel.PROTECTED)` | 构造器可见性 |
+| `staticName` | `String` | `""` | `@NoArgsConstructor(staticName = "create")` | 生成静态工厂方法 |
+| `onConstructor` | `String[]` | `{}` | — | 构造器上的注解（少用） |
+
+**示例**：
+
+```java
+@NoArgsConstructor
+public class TagEntity { ... }        // 反射能 new TagEntity()
+```
+
+**对比 / 替代**：
+
+- `@AllArgsConstructor`：全参构造（测试构造方便）
+- `@RequiredArgsConstructor`：只给 final 字段（`@Data` 自带这个，但**不是**无参）
+- **持久化实体 → `@NoArgsConstructor`**（本项目）
+
+---
+
+### A16. `@Data`
+
+**作用**：Lombok 全家桶 = `@Getter` + `@Setter` + `@ToString` + `@EqualsAndHashCode` + `@RequiredArgsConstructor`。
+
+| 参数 | 类型 | 默认 | 示例 | 说明 |
+|---|---|---|---|---|
+| `staticConstructor` | `String` | `""` | `@Data(staticConstructor = "of")` | 生成静态工厂 |
+
+**示例**：
+
+```java
+@Data
+public class CreateTagRequestDto { ... }        // DTO 用 @Data 没问题
+```
+
+**对比 / 替代**：
+
+- 实体**不要**用 @Data（toString 日志爆炸 / equals+hashCode 字段变化不稳定）→ 用三个单独注解
+- `@Value`：不可变（全 final，无 setter）
+- **DTO/VO 用 @Data；实体不用**（本项目）
+
+---
+
+### A17. `@Slf4j`
+
+**作用**：Lombok 生成 `private static final Logger log = LoggerFactory.getLogger(当前类.class)`。
+
+| 参数 | 类型 | 默认 | 示例 | 说明 |
+|---|---|---|---|---|
+| `topic`（部分版本） | `String` | `""` | `@Slf4j(topic = "audit")` | 日志主题 |
+
+**示例**：
+
+```java
+@Slf4j
+@RestControllerAdvice
+public class TagExceptionHandler {
+    public ApiError handle(...) {
+        log.warn("[Tag] 标签不存在 id={}", id);    // 直接用 log
+        ...
+    }
+}
+```
+
+**对比 / 替代**：
+
+- `@Log4j2`：Log4j2 版
+- 手动 `private static final Logger log = LoggerFactory.getLogger(X.class);`（啰嗦）
+- **Spring Boot 默认 SLF4J → `@Slf4j`**（本项目）
+
+---
+
+### A18. `@ExceptionHandler`
+
+**作用**：声明"处理哪类异常"（配合 Advice 使用）。
+
+| 参数 | 类型 | 默认 | 示例 | 说明 |
+|---|---|---|---|---|
+| `value` | `Class<? extends Throwable>[]` | — | `@ExceptionHandler({A.class, B.class})` | 要处理的异常类 |
+
+**示例**：
+
+```java
+@ExceptionHandler(TagNotFoundException.class)
+@ResponseStatus(HttpStatus.NOT_FOUND)
+public ApiError handleTagNotFound(TagNotFoundException e, HttpServletRequest req) { ... }
+```
+
+**对比 / 替代**：
+
+- `ResponseStatusException`：抛异常时直接带状态码（不需要 handler）
+- `HandlerExceptionResolver`：更底层的接口实现
+- **声明式集中处理 → @ExceptionHandler**（本项目）
+
+---
+
+### A19. `@RestControllerAdvice`
+
+**作用**：全局（或指定范围）异常处理/数据绑定增强，返回 JSON。
+
+| 参数 | 类型 | 默认 | 示例 | 说明 |
+|---|---|---|---|---|
+| `basePackages` | `String[]` | 全部 | `@RestControllerAdvice(basePackages = "com...api")` | 限定包 |
+| `basePackageClasses` | `Class[]` | `{}` | `basePackageClasses = TagController.class` | 限定包（类型安全） |
+| `assignableTypes` | `Class[]` | `{}` | `assignableTypes = TagController.class` | **限定 Controller**（本项目用这个） |
+| `annotations` | `Class[]` | `{}` | `annotations = RestController.class` | 按注解限定 |
+
+**示例**：
+
+```java
+@Order(Ordered.HIGHEST_PRECEDENCE)
+@RestControllerAdvice(assignableTypes = TagController.class)   // 只作用于 TagController
+public class TagExceptionHandler { ... }
+```
+
+**对比 / 替代**：
+
+- `@ControllerAdvice`：返回视图（页面渲染）
+- `@RestControllerAdvice` = `@ControllerAdvice` + `@ResponseBody`
+- **域专用异常 → assignableTypes 限定**（本项目，避免污染全局）
+
+---
+
+### A20. `@Order`
+
+**作用**：指定组件/Advice 的执行优先级（**数值越小越先**）。
+
+| 参数 | 类型 | 默认 | 示例 | 说明 |
+|---|---|---|---|---|
+| `value` | `int` | `Ordered.LOWEST_PRECEDENCE` | `@Order(1)` / `@Order(Ordered.HIGHEST_PRECEDENCE)` | 优先级 |
+
+**示例**：
+
+```java
+@Order(Ordered.HIGHEST_PRECEDENCE)   // 必须最高：否则全局 Exception 兜底先命中（→500）
+@RestControllerAdvice(assignableTypes = TagController.class)
+public class TagExceptionHandler { ... }
+```
+
+**对比 / 替代**：
+
+- `Ordered` 接口：实现 `getOrder()`
+- `@Priority`（Java 标准）：同样语义
+- **多个 Advice 冲突 → @Order 定顺序**（本项目踩过：不加就 500）
+
+---
+
+### A21. `@Tag`（SpringDoc）
+
+**作用**：OpenAPI 接口分组（Swagger UI 折叠面板）。
+
+| 参数 | 类型 | 默认 | 示例 | 说明 |
+|---|---|---|---|---|
+| `name` | `String` | — | `name = "标签管理"` | 分组名 |
+| `description` | `String` | `""` | `description = "L1 标签域"` | 分组说明 |
+| `externalDocs` | `ExternalDocumentation` | — | — | 外部文档链接 |
+
+**示例**：
+
+```java
+@Tag(name = "标签管理", description = "L1 标签域：创建 / 查询 / 更新 / 删除")
+public class TagController { ... }
+```
+
+**对比 / 替代**：
+
+- 旧版 `@Api`（Swagger 2）→ 项目已升级，别混用
+
+---
+
+### A22. `@Operation`（SpringDoc）
+
+**作用**：单个接口的文档说明。
+
+| 参数 | 类型 | 默认 | 示例 | 说明 |
+|---|---|---|---|---|
+| `summary` | `String` | `""` | `summary = "创建标签"` | 一句话说明 |
+| `description` | `String` | `""` | `description = "重名 409"` | 详细说明 |
+| `operationId` | `String` | 自动 | `operationId = "createTag"` | 操作 id（生成客户端代码用） |
+| `hidden` | `boolean` | `false` | `hidden = true` | 隐藏该接口 |
+| `deprecated` | `boolean` | `false` | `deprecated = true` | 标记废弃 |
+
+**示例**：
+
+```java
+@Operation(summary = "创建标签", description = "成功 201；重名 409；参数非法 400")
+public TagVo create(...) { ... }
+```
+
+**对比 / 替代**：
+
+- 旧版 `@ApiOperation` → 项目已升级
+
+---
+
+### A23. `@Parameter`（SpringDoc）
+
+**作用**：单个方法参数的文档说明。
+
+| 参数 | 类型 | 默认 | 示例 | 说明 |
+|---|---|---|---|---|
+| `description` | `String` | `""` | `description = "标签 id"` | 参数说明 |
+| `required` | `boolean` | `false` | `required = true` | 是否必须 |
+| `in` | `ParameterIn` | 自动 | `in = ParameterIn.PATH` | 参数位置（path/query/header） |
+| `hidden` | `boolean` | `false` | `hidden = true` | 隐藏 |
+
+**示例**：
+
+```java
+public TagVo getById(
+        @Parameter(description = "标签 id（UUID）", required = true) @PathVariable UUID id) { ... }
+```
+
+**对比 / 替代**：
+
+- 旧版 `@ApiParam` → 项目已升级
+
+---
+
+### A24. `@Schema`（SpringDoc）
+
+**作用**：模型（类/字段）的文档说明 + 示例值。
+
+| 参数 | 类型 | 默认 | 示例 | 说明 |
+|---|---|---|---|---|
+| `description` | `String` | `""` | `description = "标签名"` | 说明 |
+| `example` | `String` | `""` | `example = "数据库"` | 示例值（Swagger UI 显示） |
+| `name` | `String` | 类名 | `name = "TagVo"` | 显示名 |
+| `requiredMode` | `RequiredMode` | `AUTO` | `requiredMode = RequiredMode.REQUIRED` | 是否必填 |
+| `maxLength` / `minLength` | `int` | — | `maxLength = 32` | 长度约束（文档） |
+| `defaultValue` | `String` | `""` | `defaultValue = "ACTIVE"` | 默认值 |
+
+**示例**：
+
+```java
+@Schema(description = "标签名称", example = "数据库", maxLength = 32)
+private String name;
+
+@Schema(description = "标签状态：ACTIVE / DISABLED", example = "ACTIVE")
+String status;
+```
+
+**对比 / 替代**：
+
+- 旧版 `@ApiModel` / `@ApiModelProperty` → 项目已升级
+
+---
+
+### A25. `@Table`（JPA）——**故意不加**
+
+| 参数 | 类型 | 默认 | 示例 | 说明 |
+|---|---|---|---|---|
+| `name` | `String` | 类名 | `@Table(name = "l1_tag")` | 表名 |
+
+```text
+为什么本项目不加：
+  持久化层用 MyBatis（表名映射由 XML 里的 SQL 决定）
+  加 JPA 的 @Table 会误导读者，也可能被 JPA 自动配置扫描
+```
 
 ---
 
 <a id="l1-11"></a>
+
 ## 附录 B：涉及文件索引（可点击直达源码）
 
 > 本地链接（IDE 打开）+ 网页版（GitHub 高亮）；路径相对本文件（`docs/实战需求/` → `backend/`）。
