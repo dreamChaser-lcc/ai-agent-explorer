@@ -31,12 +31,12 @@ spring:
 
   jpa:
     hibernate:
-      # 表结构由容器 backend 的 Flyway（V1-V4）统一管理，本地 mvn 不动结构
+      # 表结构由容器 backend 的 Flyway（V1-V5）统一管理，本地 mvn 不动结构
       ddl-auto: none
 
   flyway:
-    # 容器 backend 已执行迁移（flyway_schema_history 已记录 V1-V4），
-    # 本地 mvn 连接时 Flyway 校验"已在 V4"直接跳过——保持关闭与 dev 一致
+    # 容器 backend 已执行迁移（flyway_schema_history 已记录 V1-V5），
+    # 本地 mvn 连接时 Flyway 校验"已在 V5"直接跳过——保持关闭与 dev 一致
     enabled: false
 
   sql:

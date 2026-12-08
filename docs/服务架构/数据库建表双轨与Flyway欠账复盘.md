@@ -201,7 +201,7 @@ from flyway_schema_history order by installed_rank desc limit 3;
 - [ ] 全部使用 `IF NOT EXISTS`，兼容已手工改过的库；
 - [ ] 在 dev-docker 环境实际验证：Adminer 能看到表 / `flyway_schema_history` 有新版本；
 - [ ] 如果新增了接口，跑一次真实调用（启动不报错 ≠ 功能可用，纯 MyBatis 表没有 `ddl-auto` 兜底）；
-- [ ] 更新相关文档中的表清单（例如 `backend/docker/README.md` 目前的“12 张表”已过期，应为 14 张）。
+- [ ] 更新相关文档中的表清单（例如 `backend/docker/README.md` 的 Adminer 表清单，本次已同步为 14 张）；
 
 ### 5.2 为什么仍然让 dev-docker 关闭 Flyway
 
@@ -270,7 +270,7 @@ from flyway_schema_history order by installed_rank desc limit 3;
 | 6 | `TagEntity.java` | 纯 MyBatis POJO（无 JPA 注解，validate 不覆盖） | [本地](../../backend/src/main/java/com/aiexplorer/researchagent/infrastructure/persistence/entity/l1Tag/TagEntity.java) · [网页版](https://github.com/dreamChaser-lcc/ai-agent-explorer/blob/main/backend/src/main/java/com/aiexplorer/researchagent/infrastructure/persistence/entity/l1Tag/TagEntity.java) |
 | 7 | `application-docker.yml` | 容器内 profile（继承主配置 Flyway） | [本地](../../backend/src/main/resources/application-docker.yml) · [网页版](https://github.com/dreamChaser-lcc/ai-agent-explorer/blob/main/backend/src/main/resources/application-docker.yml) |
 | 8 | `docker-compose.yml` | PG / Adminer 服务定义 | [本地](../../backend/docker/docker-compose.yml) · [网页版](https://github.com/dreamChaser-lcc/ai-agent-explorer/blob/main/backend/docker/docker-compose.yml) |
-| 9 | `docker/README.md` | Adminer 登录与表清单（“12 张表”待更新为 14） | [本地](../../backend/docker/README.md) · [网页版](https://github.com/dreamChaser-lcc/ai-agent-explorer/blob/main/backend/docker/README.md) |
+| 9 | `docker/README.md` | Adminer 登录与表清单（已更新为 14 张表） | [本地](../../backend/docker/README.md) · [网页版](https://github.com/dreamChaser-lcc/ai-agent-explorer/blob/main/backend/docker/README.md) |
 
 ---
 

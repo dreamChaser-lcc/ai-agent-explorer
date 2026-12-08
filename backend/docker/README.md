@@ -109,11 +109,12 @@ Database 填了 `postgres`（PG 安装后自带的默认空库）**也能成功�
 - 左上角**「数据库」下拉框**直接切换 `postgres` → `research_agent`；
 - 或浏览器地址栏把 URL 里的 `db=postgres` 改成 `db=research_agent` 后回车。
 
-### 登录后应看到的 12 张表
+### 登录后应看到的 14 张表
 
-`research_task` / `research_plan` / `research_step` / `step_execution` / `source_document` / `research_report` / `task_event_log` / `human_confirmation` / `audit_log` / `request_pipline` / `sp4_tx_demo` / `flyway_schema_history`
+`research_task` / `research_plan` / `research_step` / `step_execution` / `source_document` / `research_report` / `task_event_log` / `human_confirmation` / `audit_log` / `request_pipline` / `sp4_tx_demo` / `l1_tag` / `task_tag` / `flyway_schema_history`
 
-> 最后那张 `flyway_schema_history` 是 Flyway 的迁移账本——能看到 V1–V4 每条迁移的执行记录与耗时，排查"表结构为什么是这样"先查它。
+> 最后那张 `flyway_schema_history` 是 Flyway 的迁移账本——能看到 V1–V5 每条迁移的执行记录与耗时，排查"表结构为什么是这样"先查它。
+> `l1_tag` / `task_tag` 由 V5 补入；这两张表的 H2 侧建表语句在 `schema-dev.sql`，两条通道必须同时改（详见 [数据库建表双轨与Flyway欠账复盘](../../docs/服务架构/数据库建表双轨与Flyway欠账复盘.md)）。
 
 ### 命令行替代（psql）
 
