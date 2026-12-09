@@ -1,0 +1,85 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 980 600" font-family='-apple-system,"PingFang SC","Microsoft YaHei",sans-serif'>
+  <defs>
+    <marker id="arrowGray" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0L10 5L0 10z" fill="#64748B"/>
+    </marker>
+    <marker id="arrowOrange" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0L10 5L0 10z" fill="#EA580C"/>
+    </marker>
+  </defs>
+
+  <rect width="980" height="600" fill="#FFFFFF"/>
+  <text x="490" y="32" text-anchor="middle" font-size="20" font-weight="700" fill="#0F172A">联合索引 (a,b,c)：最左前缀 = 在字典序里找连续区间</text>
+  <text x="490" y="56" text-anchor="middle" font-size="12" fill="#64748B">索引按“先 a、再 b、再 c”排序；查询必须从最左列开始，才能用一个区间定位</text>
+
+  <!-- 顶部：索引叶子里的 8 条有序记录 -->
+
+  <rect x="60" y="105" width="100" height="46" rx="6" fill="#EFF6FF" stroke="#EA580C" stroke-width="2"/>
+  <text x="110" y="127" text-anchor="middle" font-size="11" fill="#1E40AF">(1,1,1)</text>
+  <rect x="164" y="105" width="100" height="46" rx="6" fill="#EFF6FF" stroke="#EA580C" stroke-width="2"/>
+  <text x="214" y="127" text-anchor="middle" font-size="11" fill="#1E40AF">(1,1,2)</text>
+  <rect x="268" y="105" width="100" height="46" rx="6" fill="#EFF6FF" stroke="#2563EB" stroke-width="1.4"/>
+  <text x="318" y="127" text-anchor="middle" font-size="11" fill="#1E40AF">(1,2,1)</text>
+  <rect x="372" y="105" width="100" height="46" rx="6" fill="#EFF6FF" stroke="#2563EB" stroke-width="1.4"/>
+  <text x="422" y="127" text-anchor="middle" font-size="11" fill="#1E40AF">(1,2,2)</text>
+
+  <rect x="476" y="105" width="100" height="46" rx="6" fill="#ECFDF5" stroke="#EA580C" stroke-width="2"/>
+  <text x="526" y="127" text-anchor="middle" font-size="11" fill="#065F46">(2,1,1)</text>
+  <rect x="580" y="105" width="100" height="46" rx="6" fill="#ECFDF5" stroke="#EA580C" stroke-width="2"/>
+  <text x="630" y="127" text-anchor="middle" font-size="11" fill="#065F46">(2,1,2)</text>
+  <rect x="684" y="105" width="100" height="46" rx="6" fill="#ECFDF5" stroke="#059669" stroke-width="1.4"/>
+  <text x="734" y="127" text-anchor="middle" font-size="11" fill="#065F46">(2,2,1)</text>
+  <rect x="788" y="105" width="100" height="46" rx="6" fill="#ECFDF5" stroke="#059669" stroke-width="1.4"/>
+  <text x="838" y="127" text-anchor="middle" font-size="11" fill="#065F46">(2,2,2)</text>
+
+  <!-- a=1 区间 -->
+  <line x1="60" y1="90" x2="472" y2="90" stroke="#2563EB" stroke-width="1.4"/>
+  <line x1="60" y1="86" x2="60" y2="94" stroke="#2563EB" stroke-width="1.4"/>
+  <line x1="472" y1="86" x2="472" y2="94" stroke="#2563EB" stroke-width="1.4"/>
+  <text x="266" y="82" text-anchor="middle" font-size="10.5" fill="#2563EB">a = 1 的连续区间（4 条）</text>
+
+  <!-- a=1,b=1 区间 -->
+  <line x1="60" y1="74" x2="264" y2="74" stroke="#059669" stroke-width="1.4"/>
+  <line x1="60" y1="70" x2="60" y2="78" stroke="#059669" stroke-width="1.4"/>
+  <line x1="264" y1="70" x2="264" y2="78" stroke="#059669" stroke-width="1.4"/>
+  <text x="162" y="66" text-anchor="middle" font-size="10.5" fill="#059669">a = 1 且 b = 1（2 条）</text>
+
+  <!-- b=1 分散 -->
+  <line x1="110" y1="160" x2="110" y2="180" stroke="#EA580C" stroke-width="1.4" marker-end="url(#arrowOrange)"/>
+  <line x1="214" y1="160" x2="214" y2="180" stroke="#EA580C" stroke-width="1.4" marker-end="url(#arrowOrange)"/>
+  <line x1="526" y1="160" x2="526" y2="180" stroke="#EA580C" stroke-width="1.4" marker-end="url(#arrowOrange)"/>
+  <line x1="630" y1="160" x2="630" y2="180" stroke="#EA580C" stroke-width="1.4" marker-end="url(#arrowOrange)"/>
+  <text x="370" y="196" text-anchor="middle" font-size="10.5" fill="#EA580C">b = 1 的 4 条分散在 a=1 / a=2 两个区间 → 不能只靠一个区间定位</text>
+
+  <!-- 下半区：可用/不可用 -->
+  <rect x="40" y="225" width="430" height="240" rx="10" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.2"/>
+  <text x="255" y="252" text-anchor="middle" font-size="13" font-weight="700" fill="#065F46">能用的前缀：从 a 开始连续命中</text>
+
+  <text x="60" y="286" font-size="11.5" font-weight="700" fill="#0F172A">WHERE a = 1</text>
+  <text x="60" y="306" font-size="10.5" fill="#475569">→ 定位 [1,1,1] ~ [1,2,2] 的连续 4 条</text>
+
+  <text x="60" y="342" font-size="11.5" font-weight="700" fill="#0F172A">WHERE a = 1 AND b = 1</text>
+  <text x="60" y="362" font-size="10.5" fill="#475569">→ 缩小到 [1,1,1] ~ [1,1,2] 的连续 2 条</text>
+
+  <text x="60" y="398" font-size="11.5" font-weight="700" fill="#0F172A">WHERE a = 1 AND b = 1 AND c = 2</text>
+  <text x="60" y="418" font-size="10.5" fill="#475569">→ 精确定位 (1,1,2) 这一条</text>
+
+  <text x="60" y="448" font-size="10" fill="#64748B">规律：a → a,b → a,b,c 是“从宽到窄”的连续区间</text>
+
+  <rect x="500" y="225" width="440" height="240" rx="10" fill="#FFF7ED" stroke="#F59E0B" stroke-width="1.2"/>
+  <text x="720" y="252" text-anchor="middle" font-size="13" font-weight="700" fill="#B45309">不能用 / 只能部分用</text>
+
+  <text x="520" y="286" font-size="11.5" font-weight="700" fill="#7C2D12">WHERE b = 1</text>
+  <text x="520" y="306" font-size="10.5" fill="#92400E">✗ 跳过 a：4 条分散在两个 a 区间，索引只能扫/跳扫</text>
+
+  <text x="520" y="342" font-size="11.5" font-weight="700" fill="#7C2D12">WHERE b = 1 AND c = 2</text>
+  <text x="520" y="362" font-size="10.5" fill="#92400E">✗ 依然跳过最左列 a，无法定位连续区间</text>
+
+  <text x="520" y="398" font-size="11.5" font-weight="700" fill="#7C2D12">WHERE a = 1 AND c = 2</text>
+  <text x="520" y="418" font-size="10.5" fill="#92400E">△ a 能定位到 4 条区间；c 只能在这 4 条里再过滤，不能直接缩区间</text>
+
+  <text x="520" y="448" font-size="10" fill="#64748B">类比：电话簿按“姓,名”排序，只知道“名”没法直接翻到连续几页</text>
+
+  <text x="490" y="505" text-anchor="middle" font-size="11" font-weight="700" fill="#0F172A">最左前缀原则：从索引最左列开始，连续命中若干列；跳过中间/最左列，就无法用后续列定位</text>
+  <text x="490" y="528" text-anchor="middle" font-size="10" fill="#64748B">橙色边框 = b=1 的记录；蓝色/绿色底色 = a=1 / a=2 两个连续区间</text>
+</svg>

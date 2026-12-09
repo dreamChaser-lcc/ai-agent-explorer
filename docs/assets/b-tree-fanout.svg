@@ -1,0 +1,138 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 980 690" font-family='-apple-system,"PingFang SC","Microsoft YaHei",sans-serif'>
+  <defs>
+    <marker id="arrowGray" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0L10 5L0 10z" fill="#64748B"/>
+    </marker>
+    <marker id="arrowBlue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0L10 5L0 10z" fill="#2563EB"/>
+    </marker>
+  </defs>
+
+  <rect width="980" height="690" fill="#FFFFFF"/>
+  <text x="490" y="34" text-anchor="middle" font-size="20" font-weight="700" fill="#0F172A">扇出（fanout）= 一个节点指向几个孩子</text>
+  <text x="490" y="58" text-anchor="middle" font-size="12" fill="#64748B">不是 key 的数量：n 个 key 分出 n+1 个孩子 · 一页 = 一个节点 · 扇出越大，树越矮</text>
+
+  <!-- ================= 上：三种节点 ================= -->
+  <!-- 卡片 1：二叉树 -->
+  <rect x="25" y="80" width="290" height="220" rx="10" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.2"/>
+  <text x="170" y="106" text-anchor="middle" font-size="13" font-weight="700" fill="#0F172A">二叉树：扇出 = 2</text>
+
+  <line x1="170" y1="156" x2="100" y2="210" stroke="#64748B" stroke-width="1.6" marker-end="url(#arrowGray)"/>
+  <line x1="170" y1="156" x2="240" y2="210" stroke="#64748B" stroke-width="1.6" marker-end="url(#arrowGray)"/>
+
+  <rect x="135" y="120" width="70" height="36" rx="8" fill="#EFF6FF" stroke="#2563EB" stroke-width="1.8"/>
+  <text x="170" y="138" text-anchor="middle" dominant-baseline="middle" font-size="13" font-weight="700" fill="#1D4ED8">29</text>
+
+  <rect x="70" y="210" width="60" height="34" rx="7" fill="#FFFFFF" stroke="#94A3B8" stroke-width="1.2"/>
+  <text x="100" y="227" text-anchor="middle" dominant-baseline="middle" font-size="12" fill="#334155">10</text>
+  <rect x="210" y="210" width="60" height="34" rx="7" fill="#FFFFFF" stroke="#94A3B8" stroke-width="1.2"/>
+  <text x="240" y="227" text-anchor="middle" dominant-baseline="middle" font-size="12" fill="#334155">42</text>
+
+  <text x="170" y="272" text-anchor="middle" font-size="11" fill="#475569">1 个 key → 2 个孩子</text>
+  <text x="170" y="292" text-anchor="middle" font-size="10" fill="#64748B">分叉少，层数下降慢（要 20 层）</text>
+
+  <!-- 卡片 2：B 树节点 -->
+  <rect x="345" y="80" width="290" height="220" rx="10" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.2"/>
+  <text x="490" y="106" text-anchor="middle" font-size="13" font-weight="700" fill="#0F172A">B 树节点：扇出 = 4</text>
+
+  <line x1="490" y1="156" x2="400" y2="210" stroke="#64748B" stroke-width="1.5" marker-end="url(#arrowGray)"/>
+  <line x1="490" y1="156" x2="460" y2="210" stroke="#64748B" stroke-width="1.5" marker-end="url(#arrowGray)"/>
+  <line x1="490" y1="156" x2="520" y2="210" stroke="#64748B" stroke-width="1.5" marker-end="url(#arrowGray)"/>
+  <line x1="490" y1="156" x2="580" y2="210" stroke="#64748B" stroke-width="1.5" marker-end="url(#arrowGray)"/>
+
+  <rect x="430" y="120" width="120" height="36" rx="8" fill="#EFF6FF" stroke="#2563EB" stroke-width="1.8"/>
+  <text x="490" y="138" text-anchor="middle" dominant-baseline="middle" font-size="12" font-weight="700" fill="#1D4ED8">[13 | 29 | 40]</text>
+
+  <rect x="370" y="210" width="60" height="34" rx="7" fill="#FFFFFF" stroke="#94A3B8" stroke-width="1.2"/>
+  <text x="400" y="227" text-anchor="middle" dominant-baseline="middle" font-size="10.5" fill="#334155">[3|7]</text>
+  <rect x="430" y="210" width="60" height="34" rx="7" fill="#FFFFFF" stroke="#94A3B8" stroke-width="1.2"/>
+  <text x="460" y="227" text-anchor="middle" dominant-baseline="middle" font-size="10.5" fill="#334155">[17|23]</text>
+  <rect x="490" y="210" width="60" height="34" rx="7" fill="#FFFFFF" stroke="#94A3B8" stroke-width="1.2"/>
+  <text x="520" y="227" text-anchor="middle" dominant-baseline="middle" font-size="10.5" fill="#334155">[35|38]</text>
+  <rect x="550" y="210" width="60" height="34" rx="7" fill="#FFFFFF" stroke="#94A3B8" stroke-width="1.2"/>
+  <text x="580" y="227" text-anchor="middle" dominant-baseline="middle" font-size="10.5" fill="#334155">[51|64]</text>
+
+  <text x="490" y="272" text-anchor="middle" font-size="11" fill="#475569">3 个 key → 4 个孩子</text>
+  <text x="490" y="292" text-anchor="middle" font-size="10" fill="#64748B">同样一页，装 3 个 key 就多 3 条分叉</text>
+
+  <!-- 卡片 3：B+ 内部页 -->
+  <rect x="665" y="80" width="290" height="220" rx="10" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.2"/>
+  <text x="810" y="106" text-anchor="middle" font-size="13" font-weight="700" fill="#0F172A">B+ 内部页：扇出 ≈ 500</text>
+
+  <line x1="810" y1="160" x2="712" y2="208" stroke="#2563EB" stroke-width="1.5" marker-end="url(#arrowBlue)"/>
+  <line x1="810" y1="160" x2="767" y2="208" stroke="#2563EB" stroke-width="1.5" marker-end="url(#arrowBlue)"/>
+  <line x1="810" y1="160" x2="822" y2="208" stroke="#2563EB" stroke-width="1.5" marker-end="url(#arrowBlue)"/>
+  <line x1="810" y1="160" x2="877" y2="208" stroke="#2563EB" stroke-width="1.5" marker-end="url(#arrowBlue)"/>
+  <line x1="810" y1="160" x2="932" y2="208" stroke="#2563EB" stroke-width="1.5" marker-end="url(#arrowBlue)"/>
+
+  <rect x="690" y="122" width="240" height="38" rx="8" fill="#EFF6FF" stroke="#2563EB" stroke-width="1.8"/>
+  <text x="810" y="141" text-anchor="middle" dominant-baseline="middle" font-size="11.5" font-weight="700" fill="#1D4ED8">k1 | k2 | … | k499</text>
+
+  <rect x="690" y="208" width="44" height="30" rx="6" fill="#FFFFFF" stroke="#94A3B8" stroke-width="1.2"/>
+  <text x="712" y="223" text-anchor="middle" dominant-baseline="middle" font-size="9.5" fill="#334155">子页1</text>
+  <rect x="745" y="208" width="44" height="30" rx="6" fill="#FFFFFF" stroke="#94A3B8" stroke-width="1.2"/>
+  <text x="767" y="223" text-anchor="middle" dominant-baseline="middle" font-size="9.5" fill="#334155">子页2</text>
+  <rect x="800" y="208" width="44" height="30" rx="6" fill="#FFFFFF" stroke="#94A3B8" stroke-width="1.2"/>
+  <text x="822" y="223" text-anchor="middle" dominant-baseline="middle" font-size="9.5" fill="#334155">子页3</text>
+  <rect x="855" y="208" width="44" height="30" rx="6" fill="#FFFFFF" stroke="#94A3B8" stroke-width="1.2"/>
+  <text x="877" y="223" text-anchor="middle" dominant-baseline="middle" font-size="9.5" fill="#334155">…</text>
+  <rect x="910" y="208" width="44" height="30" rx="6" fill="#FFFFFF" stroke="#94A3B8" stroke-width="1.2"/>
+  <text x="932" y="223" text-anchor="middle" dominant-baseline="middle" font-size="9.2" fill="#334155">页500</text>
+
+  <text x="810" y="272" text-anchor="middle" font-size="11" fill="#475569">499 个 key → 500 个孩子</text>
+  <text x="810" y="292" text-anchor="middle" font-size="10" fill="#64748B">内部页只放 key+指针，一页塞几百个</text>
+
+  <!-- ================= 下：层数对比 ================= -->
+  <rect x="25" y="325" width="930" height="335" rx="10" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.2"/>
+  <text x="40" y="355" font-size="14" font-weight="700" fill="#0F172A">同样 100 万条数据：扇出越大，层数越少</text>
+  <text x="700" y="355" font-size="10.5" fill="#64748B">容量 ≈ 扇出^(层数-1)</text>
+
+  <!-- 行 1：扇出 2 -->
+  <text x="40" y="399" font-size="11.5" font-weight="700" fill="#DC2626">扇出 2</text>
+  <rect x="125" y="380" width="60" height="32" rx="6" fill="#FFFFFF" stroke="#94A3B8" stroke-width="1.2"/>
+  <text x="155" y="396" text-anchor="middle" dominant-baseline="middle" font-size="11" fill="#334155">1</text>
+  <line x1="185" y1="396" x2="225" y2="396" stroke="#64748B" stroke-width="1.5" marker-end="url(#arrowGray)"/>
+  <rect x="230" y="380" width="60" height="32" rx="6" fill="#FFFFFF" stroke="#94A3B8" stroke-width="1.2"/>
+  <text x="260" y="396" text-anchor="middle" dominant-baseline="middle" font-size="11" fill="#334155">2</text>
+  <line x1="290" y1="396" x2="330" y2="396" stroke="#64748B" stroke-width="1.5" marker-end="url(#arrowGray)"/>
+  <rect x="335" y="380" width="60" height="32" rx="6" fill="#FFFFFF" stroke="#94A3B8" stroke-width="1.2"/>
+  <text x="365" y="396" text-anchor="middle" dominant-baseline="middle" font-size="11" fill="#334155">4</text>
+  <line x1="395" y1="396" x2="435" y2="396" stroke="#64748B" stroke-width="1.5" marker-end="url(#arrowGray)"/>
+  <text x="465" y="396" text-anchor="middle" font-size="15" fill="#64748B">…</text>
+  <line x1="495" y1="396" x2="535" y2="396" stroke="#64748B" stroke-width="1.5" marker-end="url(#arrowGray)"/>
+  <rect x="540" y="380" width="150" height="32" rx="6" fill="#FEF2F2" stroke="#DC2626" stroke-width="1.4"/>
+  <text x="615" y="396" text-anchor="middle" dominant-baseline="middle" font-size="11" fill="#991B1B">1,048,576（第 20 层）</text>
+  <text x="730" y="402" font-size="12" font-weight="700" fill="#DC2626">20 层</text>
+
+  <!-- 行 2：扇出 100 -->
+  <text x="40" y="479" font-size="11.5" font-weight="700" fill="#B45309">扇出 100</text>
+  <rect x="125" y="460" width="60" height="32" rx="6" fill="#FFFFFF" stroke="#94A3B8" stroke-width="1.2"/>
+  <text x="155" y="476" text-anchor="middle" dominant-baseline="middle" font-size="11" fill="#334155">1</text>
+  <line x1="185" y1="476" x2="225" y2="476" stroke="#64748B" stroke-width="1.5" marker-end="url(#arrowGray)"/>
+  <rect x="230" y="460" width="60" height="32" rx="6" fill="#FFFFFF" stroke="#94A3B8" stroke-width="1.2"/>
+  <text x="260" y="476" text-anchor="middle" dominant-baseline="middle" font-size="11" fill="#334155">100</text>
+  <line x1="290" y1="476" x2="330" y2="476" stroke="#64748B" stroke-width="1.5" marker-end="url(#arrowGray)"/>
+  <rect x="335" y="460" width="80" height="32" rx="6" fill="#FFFFFF" stroke="#94A3B8" stroke-width="1.2"/>
+  <text x="375" y="476" text-anchor="middle" dominant-baseline="middle" font-size="11" fill="#334155">10,000</text>
+  <line x1="415" y1="476" x2="455" y2="476" stroke="#64748B" stroke-width="1.5" marker-end="url(#arrowGray)"/>
+  <rect x="460" y="460" width="120" height="32" rx="6" fill="#FFFBEB" stroke="#F59E0B" stroke-width="1.4"/>
+  <text x="520" y="476" text-anchor="middle" dominant-baseline="middle" font-size="11" fill="#92400E">1,000,000</text>
+  <text x="600" y="482" font-size="12" font-weight="700" fill="#B45309">3 层</text>
+
+  <!-- 行 3：扇出 500 -->
+  <text x="40" y="559" font-size="11.5" font-weight="700" fill="#047857">扇出 500</text>
+  <rect x="125" y="540" width="60" height="32" rx="6" fill="#FFFFFF" stroke="#94A3B8" stroke-width="1.2"/>
+  <text x="155" y="556" text-anchor="middle" dominant-baseline="middle" font-size="11" fill="#334155">1</text>
+  <line x1="185" y1="556" x2="225" y2="556" stroke="#64748B" stroke-width="1.5" marker-end="url(#arrowGray)"/>
+  <rect x="230" y="540" width="60" height="32" rx="6" fill="#FFFFFF" stroke="#94A3B8" stroke-width="1.2"/>
+  <text x="260" y="556" text-anchor="middle" dominant-baseline="middle" font-size="11" fill="#334155">500</text>
+  <line x1="290" y1="556" x2="330" y2="556" stroke="#64748B" stroke-width="1.5" marker-end="url(#arrowGray)"/>
+  <rect x="335" y="540" width="90" height="32" rx="6" fill="#FFFFFF" stroke="#94A3B8" stroke-width="1.2"/>
+  <text x="380" y="556" text-anchor="middle" dominant-baseline="middle" font-size="11" fill="#334155">250,000</text>
+  <line x1="425" y1="556" x2="465" y2="556" stroke="#64748B" stroke-width="1.5" marker-end="url(#arrowGray)"/>
+  <rect x="470" y="540" width="130" height="32" rx="6" fill="#ECFDF5" stroke="#059669" stroke-width="1.4"/>
+  <text x="535" y="556" text-anchor="middle" dominant-baseline="middle" font-size="11" fill="#065F46">125,000,000</text>
+  <text x="620" y="562" font-size="12" font-weight="700" fill="#047857">3 层</text>
+
+  <text x="490" y="628" text-anchor="middle" font-size="10.5" fill="#64748B">层数 ≈ log_扇出(N)（向上取整）· 根页常驻内存，实际磁盘 IO 往往再少 1 次</text>
+</svg>

@@ -1,0 +1,120 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 980 700" font-family='-apple-system,"PingFang SC","Microsoft YaHei",sans-serif'>
+  <defs>
+    <marker id="arrowGray" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0L10 5L0 10z" fill="#64748B"/>
+    </marker>
+    <marker id="arrowBlue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0L10 5L0 10z" fill="#2563EB"/>
+    </marker>
+    <marker id="arrowGreen" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0L10 5L0 10z" fill="#059669"/>
+    </marker>
+  </defs>
+
+  <rect width="980" height="700" fill="#FFFFFF"/>
+  <text x="490" y="34" text-anchor="middle" font-size="20" font-weight="700" fill="#0F172A">16 KB 页 ≠ 磁盘扇区；扇出就藏在页里</text>
+  <text x="490" y="58" text-anchor="middle" font-size="12" fill="#64748B">扇区是硬件单位 · 页是 InnoDB 的逻辑读写单位 · 一页由多个扇区/系统块拼成</text>
+
+  <!-- ============ 上半：磁盘 → OS 块 → InnoDB 页 ============ -->
+  <!-- 盘片 -->
+  <circle cx="115" cy="185" r="64" fill="#F8FAFC" stroke="#94A3B8" stroke-width="1.4"/>
+  <circle cx="115" cy="185" r="46" fill="none" stroke="#CBD5E1" stroke-width="1"/>
+  <circle cx="115" cy="185" r="28" fill="none" stroke="#CBD5E1" stroke-width="1"/>
+  <circle cx="115" cy="185" r="8" fill="#CBD5E1"/>
+  <line x1="115" y1="121" x2="115" y2="249" stroke="#E2E8F0" stroke-width="1"/>
+  <line x1="51" y1="185" x2="179" y2="185" stroke="#E2E8F0" stroke-width="1"/>
+  <line x1="70" y1="140" x2="160" y2="230" stroke="#E2E8F0" stroke-width="1"/>
+  <line x1="160" y1="140" x2="70" y2="230" stroke="#E2E8F0" stroke-width="1"/>
+  <text x="115" y="270" text-anchor="middle" font-size="11" font-weight="700" fill="#475569">机械盘：盘片 / 磁道 / 扇区</text>
+  <text x="115" y="287" text-anchor="middle" font-size="9.5" fill="#64748B">扇区 512B 或 4KB（SSD 无圆形盘片，也按块寻址）</text>
+
+  <line x1="188" y1="185" x2="232" y2="185" stroke="#64748B" stroke-width="1.5" marker-end="url(#arrowGray)"/>
+
+  <!-- OS 块 -->
+  <text x="300" y="128" text-anchor="middle" font-size="11" font-weight="700" fill="#334155">OS 块 4KB</text>
+  <rect x="238" y="145" width="30" height="80" rx="3" fill="#EFF6FF" stroke="#93C5FD" stroke-width="1.2"/>
+  <rect x="271" y="145" width="30" height="80" rx="3" fill="#EFF6FF" stroke="#93C5FD" stroke-width="1.2"/>
+  <rect x="304" y="145" width="30" height="80" rx="3" fill="#EFF6FF" stroke="#93C5FD" stroke-width="1.2"/>
+  <rect x="337" y="145" width="30" height="80" rx="3" fill="#EFF6FF" stroke="#93C5FD" stroke-width="1.2"/>
+  <text x="302" y="245" text-anchor="middle" font-size="10" fill="#475569">文件系统一次读 4KB</text>
+  <text x="302" y="262" text-anchor="middle" font-size="9.5" fill="#64748B">= 8 个 512B 扇区</text>
+
+  <line x1="372" y1="185" x2="416" y2="185" stroke="#64748B" stroke-width="1.5" marker-end="url(#arrowGray)"/>
+
+  <!-- 16KB 页 -->
+  <text x="675" y="112" text-anchor="middle" font-size="11.5" font-weight="700" fill="#1D4ED8">InnoDB 页 = 16 KB（数据库一次 IO 的逻辑单位）</text>
+  <rect x="420" y="125" width="510" height="120" rx="8" fill="#EFF6FF" stroke="#2563EB" stroke-width="2"/>
+  <line x1="547" y1="125" x2="547" y2="245" stroke="#93C5FD" stroke-width="1"/>
+  <line x1="674" y1="125" x2="674" y2="245" stroke="#93C5FD" stroke-width="1"/>
+  <line x1="801" y1="125" x2="801" y2="245" stroke="#93C5FD" stroke-width="1"/>
+  <text x="483" y="189" text-anchor="middle" font-size="10" fill="#1E40AF">4KB 块</text>
+  <text x="610" y="189" text-anchor="middle" font-size="10" fill="#1E40AF">4KB 块</text>
+  <text x="737" y="189" text-anchor="middle" font-size="10" fill="#1E40AF">4KB 块</text>
+  <text x="865" y="189" text-anchor="middle" font-size="10" fill="#1E40AF">4KB 块</text>
+  <text x="675" y="270" text-anchor="middle" font-size="10.5" fill="#1E40AF">1 页 = 4 个 4KB OS 块 = 32 个 512B 扇区；读页时整页进 buffer pool</text>
+
+  <!-- ============ 下半：放大一页内部 ============ -->
+  <line x1="675" y1="282" x2="675" y2="318" stroke="#2563EB" stroke-width="2" stroke-dasharray="5 4" marker-end="url(#arrowBlue)"/>
+  <text x="675" y="306" text-anchor="middle" font-size="10" fill="#2563EB">放大：一页内部</text>
+
+  <!-- 页框 -->
+  <rect x="50" y="330" width="500" height="330" rx="8" fill="#FFFFFF" stroke="#2563EB" stroke-width="2"/>
+  <rect x="50" y="330" width="500" height="28" fill="#E2E8F0"/>
+  <text x="62" y="348" font-size="9.5" fill="#334155">File Header 38B</text>
+
+  <rect x="50" y="358" width="500" height="32" fill="#DBEAFE"/>
+  <text x="62" y="378" font-size="9.5" fill="#1E40AF">Page Header 56B（含 PAGE_N_RECS = 本页记录数）</text>
+
+  <rect x="50" y="390" width="500" height="24" fill="#E2E8F0"/>
+  <text x="62" y="406" font-size="9.5" fill="#334155">Infimum / Supremum</text>
+
+  <rect x="50" y="414" width="500" height="142" fill="#F0FDF4" stroke="#86EFAC" stroke-width="1"/>
+  <text x="62" y="432" font-size="10" font-weight="700" fill="#047857">User Records（非叶子页：每条 = key + 子页号）</text>
+  <rect x="66" y="442" width="210" height="24" rx="4" fill="#FFFFFF" stroke="#059669" stroke-width="1.2"/>
+  <text x="76" y="458" font-size="9.5" fill="#065F46">key=13 | 子页号=5</text>
+  <rect x="66" y="474" width="210" height="24" rx="4" fill="#FFFFFF" stroke="#059669" stroke-width="1.2"/>
+  <text x="76" y="490" font-size="9.5" fill="#065F46">key=29 | 子页号=6</text>
+  <rect x="66" y="506" width="210" height="24" rx="4" fill="#FFFFFF" stroke="#059669" stroke-width="1.2"/>
+  <text x="76" y="522" font-size="9.5" fill="#065F46">key=40 | 子页号=7</text>
+  <text x="76" y="545" font-size="10" fill="#64748B">… 还能继续排，直到页满</text>
+
+  <rect x="50" y="556" width="500" height="46" fill="#F8FAFC"/>
+  <text x="62" y="578" font-size="9.5" fill="#475569">Free Space（空闲区，插入时消耗）</text>
+
+  <rect x="50" y="602" width="500" height="30" fill="#F1F5F9"/>
+  <text x="62" y="621" font-size="9.5" fill="#475569">Page Directory（页内目录，加速页内查找）</text>
+
+  <rect x="50" y="632" width="500" height="28" fill="#E2E8F0"/>
+  <text x="62" y="650" font-size="9.5" fill="#334155">File Trailer 8B（校验和等）</text>
+
+  <!-- 子页 -->
+  <rect x="620" y="500" width="86" height="48" rx="7" fill="#ECFDF5" stroke="#059669" stroke-width="1.6"/>
+  <text x="663" y="518" text-anchor="middle" font-size="10" font-weight="700" fill="#047857">页 5</text>
+  <text x="663" y="535" text-anchor="middle" font-size="9" fill="#047857">另一块 16KB</text>
+
+  <rect x="720" y="500" width="86" height="48" rx="7" fill="#ECFDF5" stroke="#059669" stroke-width="1.6"/>
+  <text x="763" y="518" text-anchor="middle" font-size="10" font-weight="700" fill="#047857">页 6</text>
+  <text x="763" y="535" text-anchor="middle" font-size="9" fill="#047857">另一块 16KB</text>
+
+  <rect x="820" y="500" width="86" height="48" rx="7" fill="#ECFDF5" stroke="#059669" stroke-width="1.6"/>
+  <text x="863" y="518" text-anchor="middle" font-size="10" font-weight="700" fill="#047857">页 7</text>
+  <text x="863" y="535" text-anchor="middle" font-size="9" fill="#047857">另一块 16KB</text>
+
+  <line x1="276" y1="454" x2="663" y2="500" stroke="#059669" stroke-width="1.6" marker-end="url(#arrowGreen)"/>
+  <line x1="276" y1="486" x2="763" y2="500" stroke="#059669" stroke-width="1.6" marker-end="url(#arrowGreen)"/>
+  <line x1="276" y1="518" x2="863" y2="500" stroke="#059669" stroke-width="1.6" marker-end="url(#arrowGreen)"/>
+
+  <!-- 右侧说明 -->
+  <rect x="620" y="330" width="330" height="140" rx="8" fill="#FFFBEB" stroke="#F59E0B" stroke-width="1.2"/>
+  <text x="636" y="352" font-size="11.5" font-weight="700" fill="#B45309">扇出不是单独存的数字</text>
+  <text x="636" y="372" font-size="10" fill="#92400E">内部页里反复存“key + 子页号”，</text>
+  <text x="636" y="389" font-size="10" fill="#92400E">能排下多少条子页指针，扇出就是多少。</text>
+  <text x="636" y="409" font-size="10" fill="#92400E">页头 PAGE_N_RECS 记录当前记录数；</text>
+  <text x="636" y="426" font-size="10" fill="#92400E">子页号是 4B 页号，不是磁盘扇区号。</text>
+  <text x="636" y="446" font-size="10" fill="#92400E">根页号存在数据字典/表空间元数据里，</text>
+  <text x="636" y="463" font-size="10" fill="#92400E">作为整棵 B+ 树的入口。</text>
+
+  <rect x="620" y="620" width="330" height="40" rx="6" fill="#F0FDF4" stroke="#86EFAC" stroke-width="1.2"/>
+  <text x="636" y="637" font-size="9.8" fill="#065F46">可用空间 ÷ 单条（key+子页号）大小 ≈ 扇出</text>
+  <text x="636" y="652" font-size="9.2" fill="#047857">叶子页存整行，扇出概念只用于内部页</text>
+</svg>
