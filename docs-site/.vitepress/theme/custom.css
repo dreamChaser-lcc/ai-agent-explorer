@@ -1,0 +1,130 @@
+/**
+ * 文档站桌面端排版微调
+ *
+ * 默认主题正文 16px、内容区 688px、侧边栏 272px；中文长文 + 多列表格
+ * 在常见 1080~1440 宽度下会显得拥挤。
+ *
+ * 这里只调整桌面端（>=960px），移动端保持 VitePress 默认。
+ * 想再调：正文字号改 --docs-body-font-size，侧边栏宽度改 --vp-sidebar-width。
+ */
+:root {
+  --docs-body-font-size: 15px;
+  --docs-body-line-height: 1.75;
+  --docs-code-font-size: 0.9em;
+
+  --vp-layout-max-width: 1600px;
+  --vp-sidebar-width: 300px;
+}
+
+/* 1600 以下仍按 1440 计算，避免侧边栏在 1440~1599 之间与正文重叠 */
+@media (max-width: 1599px) {
+  :root {
+    --vp-layout-max-width: 1440px;
+  }
+}
+
+/* 移动端保持默认行高；桌面端正文字号在下面统一覆盖 */
+.vp-doc p,
+.vp-doc li {
+  line-height: var(--docs-body-line-height);
+}
+
+/* 引用块默认写死 16px，这里让它跟随正文 */
+.vp-doc blockquote > p {
+  font-size: inherit;
+}
+
+@media (min-width: 960px) {
+  /* ---------- 正文字号 ---------- */
+  .vp-doc {
+    font-size: var(--docs-body-font-size);
+    line-height: var(--docs-body-line-height);
+  }
+
+  .vp-doc h1 {
+    font-size: 30px;
+    line-height: 40px;
+  }
+
+  .vp-doc h2 {
+    font-size: 22px;
+    line-height: 30px;
+  }
+
+  .vp-doc h3 {
+    font-size: 19px;
+    line-height: 28px;
+  }
+
+  .vp-doc h4 {
+    font-size: 17px;
+    line-height: 26px;
+  }
+
+  .vp-doc h5,
+  .vp-doc h6 {
+    font-size: 15px;
+    line-height: 24px;
+  }
+
+  /* 代码字号原本 0.875em，跟随正文缩小后补偿到 0.9em */
+  :root {
+    --vp-code-font-size: var(--docs-code-font-size);
+  }
+
+  /* ---------- 版心宽度：688px -> 800px ---------- */
+  .VPDoc .content-container,
+  .VPDoc.has-aside .content-container {
+    max-width: 800px !important;
+  }
+
+  .VPDoc:not(.has-sidebar) .content {
+    max-width: 800px !important;
+  }
+
+  /* ---------- 表格：桌面端等宽分列，避免状态列被挤成竖排 ---------- */
+  .vp-doc table {
+    display: table;
+    width: 100%;
+    table-layout: fixed;
+  }
+
+  .vp-doc th,
+  .vp-doc td {
+    padding: 8px 10px;
+    overflow-wrap: break-word;
+  }
+
+  /* ---------- 侧边栏：加宽 + 缩小字号，长标题少折一行 ---------- */
+  .VPSidebar .VPSidebarItem.level-1 .link .text {
+    font-size: 13px;
+    line-height: 21px;
+    padding: 0;
+  }
+
+  /* 文章级条目之间留出间距，并用浅色圆角背景区分当前/悬停项 */
+  .VPSidebarItem.level-1 > .item {
+    margin: 3px 0;
+  }
+
+  .VPSidebarItem.level-1 > .item > .link {
+    padding: 4px 8px;
+    border-radius: 6px;
+    transition: background-color 0.2s;
+  }
+
+  .VPSidebarItem.level-1 > .item > .link:hover {
+    background: var(--vp-c-default-soft);
+  }
+
+  .VPSidebarItem.level-1.is-active > .item > .link {
+    background: var(--vp-c-brand-soft);
+  }
+}
+
+@media (min-width: 1280px) and (max-width: 1359px) {
+  .VPDoc .aside,
+  .VPDoc.has-aside .aside {
+    display: none !important;
+  }
+}
