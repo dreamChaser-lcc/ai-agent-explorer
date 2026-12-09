@@ -41,4 +41,8 @@ features:
     details: 后端架构分层、请求执行流程、数据库表视角、本地启动准备与运行时指南。
     link: /后端架构与执行流程
     linkText: 看链路
+  - title: SSM 与工程化实战
+    details: SSM 整合、MyBatis resultMap/延迟加载/二级缓存、Spring XML 到 Boot 自动装配、Maven 依赖与构建。
+    link: /SSM与工程化实战/00·课程总纲
+    linkText: 进入课程
 ---
