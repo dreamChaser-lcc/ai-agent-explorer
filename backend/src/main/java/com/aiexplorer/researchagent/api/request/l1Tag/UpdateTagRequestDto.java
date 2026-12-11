@@ -35,4 +35,8 @@ public class UpdateTagRequestDto {
     @Pattern(regexp = "^(ACTIVE|DISABLED)$", message = "标签状态只能是 ACTIVE 或 DISABLED")
     @Schema(description = "标签状态（不传表示不修改）", example = "ACTIVE")
     private String status;
+
+    /** 乐观锁版本号（L4 可选；传入时按传入版本校验，不传则按服务端查到的当前版本校验）。 */
+    @Schema(description = "乐观锁版本号（L4）", example = "0")
+    private Integer version;
 }

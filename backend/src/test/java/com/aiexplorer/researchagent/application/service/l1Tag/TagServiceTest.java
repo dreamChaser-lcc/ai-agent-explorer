@@ -3,6 +3,7 @@ package com.aiexplorer.researchagent.application.service.l1Tag;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -15,11 +16,13 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.dao.DuplicateKeyException;
 
 import com.aiexplorer.researchagent.api.request.l1Tag.CreateTagRequestDto;
 import com.aiexplorer.researchagent.api.request.l1Tag.UpdateTagRequestDto;
 import com.aiexplorer.researchagent.api.vo.l1Tag.TagVo;
 import com.aiexplorer.researchagent.infrastructure.persistence.entity.l1Tag.TagEntity;
+import com.aiexplorer.researchagent.shared.exception.ConcurrentUpdateException;
 import com.aiexplorer.researchagent.shared.exception.TagNameDuplicateException;
 import com.aiexplorer.researchagent.shared.exception.TagNotFoundException;
 
@@ -81,11 +84,13 @@ class TagServiceTest {
         existing.setName("数据库");
         existing.setDescription("旧描述");
         existing.setStatus(TagStatus.ACTIVE.name());
+        existing.setVersion(0);
         existing.setCreateTime(OffsetDateTime.now().minusDays(1));
         existing.setUpdateTime(OffsetDateTime.now().minusDays(1));
         when(tagRepository.findById(id)).thenReturn(existing);
+        when(tagRepository.update(any(TagEntity.class))).thenReturn(1);
         when(tagConverter.toVo(any(TagEntity.class))).thenReturn(new TagVo(
-                id.toString(), "数据库", "新描述", "ACTIVE", null, null));
+                id.toString(), "数据库", "新描述", "ACTIVE", null, null, 1));
 
         UpdateTagRequestDto dto = new UpdateTagRequestDto();
         dto.setDescription("新描述");   // 只传描述
@@ -100,5 +105,38 @@ class TagServiceTest {
         assertThat(saved.getStatus()).isEqualTo(TagStatus.ACTIVE.name());
         assertThat(saved.getDescription()).isEqualTo("新描述");
         assertThat(saved.getUpdateTime()).isAfter(existing.getCreateTime());
+    }
+
+    /** 用例 4（L4）：并发窗口下 insert 抛 DuplicateKeyException → 必须转成 TagNameDuplicateException（409）。 */
+    @Test
+    void createTagShouldTranslateDuplicateKeyExceptionTo409() {
+        CreateTagRequestDto dto = new CreateTagRequestDto();
+        dto.setName("并发标签");
+        dto.setDescription("x");
+
+        when(tagRepository.findByName("并发标签")).thenReturn(null);
+        doThrow(new DuplicateKeyException("uk_idx_l1_tag_name"))
+                .when(tagRepository).insert(any(TagEntity.class));
+
+        assertThrows(TagNameDuplicateException.class, () -> tagService.createTag(dto));
+    }
+
+    /** 用例 5（L4）：乐观锁更新影响行数为 0 → 必须抛 ConcurrentUpdateException（409）。 */
+    @Test
+    void updateTagShouldThrowConcurrentUpdateExceptionWhenZeroRowsUpdated() {
+        UUID id = UUID.randomUUID();
+        TagEntity existing = new TagEntity();
+        existing.setId(id);
+        existing.setName("数据库");
+        existing.setStatus(TagStatus.ACTIVE.name());
+        existing.setVersion(1);
+        when(tagRepository.findById(id)).thenReturn(existing);
+        when(tagRepository.update(any(TagEntity.class))).thenReturn(0);
+
+        UpdateTagRequestDto dto = new UpdateTagRequestDto();
+        dto.setDescription("并发修改");
+        dto.setVersion(1);
+
+        assertThrows(ConcurrentUpdateException.class, () -> tagService.updateTag(id, dto));
     }
 }

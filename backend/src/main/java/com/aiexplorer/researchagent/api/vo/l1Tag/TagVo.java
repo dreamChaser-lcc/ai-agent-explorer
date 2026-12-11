@@ -34,5 +34,8 @@ public record TagVo(
         String createTime,
 
         @Schema(description = "更新时间（ISO-8601 字符串）", example = "2026-11-26T16:10:35.827637200+08:00")
-        String updateTime) {
+        String updateTime,
+
+        @Schema(description = "乐观锁版本号（L4）", example = "0")
+        Integer version) {
 }

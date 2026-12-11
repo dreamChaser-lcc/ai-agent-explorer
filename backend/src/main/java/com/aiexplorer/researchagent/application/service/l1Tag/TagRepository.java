@@ -45,8 +45,8 @@ public interface TagRepository {
     /** 统计满足筛选条件的总条数（与 findByPage 同条件）。 */
     long countBy(String status, String keyword);
 
-    /** 按主键更新（name / description / status / updateTime）。 */
-    void update(TagEntity entity);
+    /** 按主键 + 乐观锁版本号更新（返回影响行数：0 表示版本冲突或记录不存在）。 */
+    int update(TagEntity entity);
 
     /** 按主键删除。 */
     void deleteById(UUID id);

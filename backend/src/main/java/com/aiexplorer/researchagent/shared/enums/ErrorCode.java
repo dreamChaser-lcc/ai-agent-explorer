@@ -61,6 +61,15 @@ public enum ErrorCode {
     /** 并发冲突（乐观锁/分布式锁，前端提示"请刷新重试"）。 */
     CONCURRENT_CONFLICT("CONCURRENT_CONFLICT", "数据已被其他人修改，请刷新重试", HttpStatus.CONFLICT),
 
+    /** 幂等请求正在处理中（L4：同 Idempotency-Key 并发重放）。 */
+    IDEMPOTENCY_IN_PROGRESS("IDEMPOTENCY_IN_PROGRESS", "相同幂等键的请求正在处理中，请稍后重试", HttpStatus.CONFLICT),
+
+    /** 幂等键与请求指纹不匹配（L4：同 Idempotency-Key 不同请求体）。 */
+    IDEMPOTENCY_KEY_MISMATCH("IDEMPOTENCY_KEY_MISMATCH", "幂等键已被其他请求参数占用", HttpStatus.UNPROCESSABLE_ENTITY),
+
+    /** 短时间重复提交（L4：AOP 无感防重拦截，无需前端传幂等键）。 */
+    REPEAT_SUBMIT("REPEAT_SUBMIT", "请勿重复提交，请稍后再试", HttpStatus.TOO_MANY_REQUESTS),
+
     /* ---------- 数据与系统 ---------- */
 
     /** 数据访问失败（@Repository 翻译后的 Spring DAO 异常，见 J4 课）。 */

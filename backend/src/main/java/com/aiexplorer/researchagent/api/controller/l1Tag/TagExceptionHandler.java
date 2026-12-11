@@ -2,6 +2,10 @@ package com.aiexplorer.researchagent.api.controller.l1Tag;
 
 import com.aiexplorer.researchagent.api.response.ApiError;
 import com.aiexplorer.researchagent.shared.enums.ErrorCode;
+import com.aiexplorer.researchagent.shared.exception.ConcurrentUpdateException;
+import com.aiexplorer.researchagent.shared.exception.IdempotencyInProgressException;
+import com.aiexplorer.researchagent.shared.exception.IdempotencyKeyMismatchException;
+import com.aiexplorer.researchagent.shared.exception.RepeatSubmitException;
 import com.aiexplorer.researchagent.shared.exception.TagAlreadyBoundException;
 import com.aiexplorer.researchagent.shared.exception.TagNameDuplicateException;
 import com.aiexplorer.researchagent.shared.exception.TagNotFoundException;
@@ -67,5 +71,38 @@ public class TagExceptionHandler {
         log.warn("[Tag] 重复绑定 tag={} task={} path={}",
                 exception.getTagId(), exception.getTaskId(), request.getRequestURI());
         return ApiError.of(ErrorCode.TAG_ALREADY_BOUND, exception.getMessage(), request.getRequestURI());
+    }
+
+    /** 乐观锁并发更新冲突（L4）→ 409。 */
+    @ExceptionHandler(ConcurrentUpdateException.class)
+    @ResponseStatus(HttpStatus.CONFLICT)
+    public ApiError handleConcurrentUpdate(ConcurrentUpdateException exception, HttpServletRequest request) {
+        log.warn("[Tag] 并发更新冲突 id={} expectedVersion={} path={}",
+                exception.getId(), exception.getExpectedVersion(), request.getRequestURI());
+        return ApiError.of(ErrorCode.CONCURRENT_CONFLICT, exception.getMessage(), request.getRequestURI());
+    }
+
+    /** 幂等键正在处理中（L4）→ 409。 */
+    @ExceptionHandler(IdempotencyInProgressException.class)
+    @ResponseStatus(HttpStatus.CONFLICT)
+    public ApiError handleIdempotencyInProgress(IdempotencyInProgressException exception, HttpServletRequest request) {
+        log.warn("[Tag] 幂等请求处理中 key={} path={}", exception.getIdempotencyKey(), request.getRequestURI());
+        return ApiError.of(ErrorCode.IDEMPOTENCY_IN_PROGRESS, exception.getMessage(), request.getRequestURI());
+    }
+
+    /** 幂等键与请求指纹不匹配（L4）→ 422。 */
+    @ExceptionHandler(IdempotencyKeyMismatchException.class)
+    @ResponseStatus(HttpStatus.UNPROCESSABLE_ENTITY)
+    public ApiError handleIdempotencyKeyMismatch(IdempotencyKeyMismatchException exception, HttpServletRequest request) {
+        log.warn("[Tag] 幂等键指纹不匹配 key={} path={}", exception.getIdempotencyKey(), request.getRequestURI());
+        return ApiError.of(ErrorCode.IDEMPOTENCY_KEY_MISMATCH, exception.getMessage(), request.getRequestURI());
+    }
+
+    /** 短时间重复提交（L4 AOP 无感防重）→ 429。 */
+    @ExceptionHandler(RepeatSubmitException.class)
+    @ResponseStatus(HttpStatus.TOO_MANY_REQUESTS)
+    public ApiError handleRepeatSubmit(RepeatSubmitException exception, HttpServletRequest request) {
+        log.warn("[Tag] 触发无感防重拦截 window={}s path={}", exception.getWindowSeconds(), request.getRequestURI());
+        return ApiError.of(ErrorCode.REPEAT_SUBMIT, exception.getMessage(), request.getRequestURI());
     }
 }

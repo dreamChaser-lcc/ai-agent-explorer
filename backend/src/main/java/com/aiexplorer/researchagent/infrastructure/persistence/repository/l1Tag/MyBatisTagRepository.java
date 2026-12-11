@@ -62,8 +62,8 @@ public class MyBatisTagRepository implements TagRepository {
     }
 
     @Override
-    public void update(TagEntity entity) {
-        tagMapper.update(entity);
+    public int update(TagEntity entity) {
+        return tagMapper.update(entity);
     }
 
     @Override

@@ -1,6 +1,7 @@
 package com.aiexplorer.researchagent.api.controller.l1Tag;
 
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -16,6 +17,8 @@ import org.springframework.test.web.servlet.MockMvc;
 import com.aiexplorer.researchagent.api.request.l1Tag.CreateTagRequestDto;
 import com.aiexplorer.researchagent.api.vo.l1Tag.TagVo;
 import com.aiexplorer.researchagent.application.service.l1Tag.TagService;
+import com.aiexplorer.researchagent.infrastructure.idempotency.l1Tag.IdempotencyService;
+import com.aiexplorer.researchagent.shared.exception.IdempotencyKeyMismatchException;
 import com.aiexplorer.researchagent.shared.exception.TagNameDuplicateException;
 
 /**
@@ -37,9 +40,12 @@ class TagControllerTest {
     @MockitoBean
     private TagService tagService;
 
+    @MockitoBean
+    private IdempotencyService idempotencyService;
+
     @Test
     void createShouldReturn201WithBody() throws Exception {
-        TagVo response = new TagVo("id-1", "数据库", "与数据库相关", "ACTIVE", "2026-11-26T10:00:00", "2026-11-26T10:00:00");
+        TagVo response = new TagVo("id-1", "数据库", "与数据库相关", "ACTIVE", "2026-11-26T10:00:00", "2026-11-26T10:00:00", 0);
         when(tagService.createTag(any(CreateTagRequestDto.class))).thenReturn(response);
 
         mockMvc.perform(post("/api/tags")
@@ -71,5 +77,32 @@ class TagControllerTest {
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value("VALIDATION_ERROR"))
                 .andExpect(jsonPath("$.fields[0].field").value("name"));
+    }
+
+    @Test
+    void createWithIdempotencyKeyShouldDelegateAndReturn201() throws Exception {
+        TagVo response = new TagVo("id-2", "幂等标签", "desc", "ACTIVE", "2026-12-10T10:00:00", "2026-12-10T10:00:00", 0);
+        when(idempotencyService.execute(any(), any(), any(), any(), any(), eq(TagVo.class), any()))
+                .thenReturn(response);
+
+        mockMvc.perform(post("/api/tags")
+                        .header("Idempotency-Key", "idem-key-1")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"name\":\"幂等标签\",\"description\":\"desc\"}"))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.id").value("id-2"));
+    }
+
+    @Test
+    void createWithMismatchedIdempotencyKeyShouldReturn422() throws Exception {
+        when(idempotencyService.execute(any(), any(), any(), any(), any(), eq(TagVo.class), any()))
+                .thenThrow(new IdempotencyKeyMismatchException("idem-key-1"));
+
+        mockMvc.perform(post("/api/tags")
+                        .header("Idempotency-Key", "idem-key-1")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"name\":\"不同标签\",\"description\":\"desc\"}"))
+                .andExpect(status().isUnprocessableEntity())
+                .andExpect(jsonPath("$.code").value("IDEMPOTENCY_KEY_MISMATCH"));
     }
 }

@@ -4,6 +4,7 @@ import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.UUID;
 
+import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -13,6 +14,7 @@ import com.aiexplorer.researchagent.api.request.l1Tag.UpdateTagRequestDto;
 import com.aiexplorer.researchagent.api.response.PageResponse;
 import com.aiexplorer.researchagent.api.vo.l1Tag.TagVo;
 import com.aiexplorer.researchagent.infrastructure.persistence.entity.l1Tag.TagEntity;
+import com.aiexplorer.researchagent.shared.exception.ConcurrentUpdateException;
 import com.aiexplorer.researchagent.shared.exception.TagNameDuplicateException;
 import com.aiexplorer.researchagent.shared.exception.TagNotFoundException;
 
@@ -42,13 +44,19 @@ public class TagService {
     }
 
     /**
-     * 创建标签（写事务）。
+     * 创建标签（写事务；L4：先查后插 + 唯一约束兜底）。
+     *
+     * <p>为什么“先查后插”不能省，同时又必须加 {@code DuplicateKeyException} 兜底：
+     * 先查可以在正常路径下提前给出语义清晰的错误；唯一约束则是并发窗口下最后防线，
+     * 捕获数据库冲突并转成 409，避免向客户端返回 500。</p>
      *
      * @throws TagNameDuplicateException 名称已存在（→409）
      */
     @Transactional
     public TagVo createTag(CreateTagRequestDto dto) {
-        if (tagRepository.findByName(dto.getName()) != null) {
+        // 1. 正常路径提前拦截（友好报错，避免白白触发数据库唯一索引冲突）
+        TagEntity existingTag = tagRepository.findByName(dto.getName());
+        if (existingTag != null) {
             throw new TagNameDuplicateException(dto.getName());
         }
         OffsetDateTime now = OffsetDateTime.now();
@@ -57,9 +65,18 @@ public class TagService {
         entity.setName(dto.getName());
         entity.setDescription(dto.getDescription());
         entity.setStatus(TagStatus.ACTIVE.name());
+        // 乐观锁初始版本号从 0 开始
+        entity.setVersion(0);
         entity.setCreateTime(now);
         entity.setUpdateTime(now);
-        tagRepository.insert(entity);
+        try {
+            tagRepository.insert(entity);
+        } catch (DuplicateKeyException e) {
+            // 2. 并发窗口兜底：两个请求同时通过了上面的 findByName 检查，
+            // 数据库唯一索引 idx_l1_tag_name 会拦截第二个 insert 并抛 DuplicateKeyException，
+            // 此处转成业务 409 异常，绝不让全局兜底返回 500。
+            throw new TagNameDuplicateException(dto.getName());
+        }
         return tagConverter.toVo(entity);
     }
 
@@ -144,10 +161,11 @@ public class TagService {
     }
 
     /**
-     * 更新标签（写事务，部分更新）：不存在 404；改名冲突 409。
+     * 更新标签（写事务，部分更新 + L4 乐观锁）：不存在 404；改名冲突 409；版本冲突 409。
      *
      * @throws TagNotFoundException      不存在（→404）
      * @throws TagNameDuplicateException 新名称已存在（→409）
+     * @throws ConcurrentUpdateException 乐观锁版本冲突（→409 CONCURRENT_CONFLICT）
      */
     @Transactional
     public TagVo updateTag(UUID id, UpdateTagRequestDto dto) {
@@ -165,8 +183,27 @@ public class TagService {
         if (dto.getStatus() != null) {
             entity.setStatus(dto.getStatus());
         }
+        // 优先使用客户端传入的 version（严格乐观锁）；若未传则用本次查出的版本号兼容老客户端
+        Integer expectedVersion = dto.getVersion() != null
+                ? dto.getVersion()
+                : (entity.getVersion() != null ? entity.getVersion() : 0);
+        entity.setVersion(expectedVersion);
         entity.setUpdateTime(OffsetDateTime.now());
-        tagRepository.update(entity);
+
+        int updatedRows;
+        try {
+            // SQL 带条件：WHERE id = #{id} AND version = #{version}，并将 version + 1
+            updatedRows = tagRepository.update(entity);
+        } catch (DuplicateKeyException e) {
+            // 改名时若并发撞上另一条同名标签，同样将唯一索引冲突转为 409
+            throw new TagNameDuplicateException(dto.getName());
+        }
+        if (updatedRows == 0) {
+            // 影响行数为 0 说明在“查→改”窗口内已被其他请求先改过（version 已递增）
+            throw new ConcurrentUpdateException(id, expectedVersion);
+        }
+        // 更新内存实体版本号，确保返回的 VO 与数据库最新 version 一致
+        entity.setVersion(expectedVersion + 1);
         return tagConverter.toVo(entity);
     }
 

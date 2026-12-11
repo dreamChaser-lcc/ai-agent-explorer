@@ -41,6 +41,7 @@ public class TagConverter {
                 entity.getDescription(),
                 entity.getStatus(),
                 entity.getCreateTime() == null ? null : entity.getCreateTime().toString(),
-                entity.getUpdateTime() == null ? null : entity.getUpdateTime().toString());
+                entity.getUpdateTime() == null ? null : entity.getUpdateTime().toString(),
+                entity.getVersion());
     }
 }

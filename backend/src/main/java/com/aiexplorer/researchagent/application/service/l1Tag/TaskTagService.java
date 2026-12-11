@@ -4,6 +4,7 @@ import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.UUID;
 
+import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -57,10 +58,16 @@ public class TaskTagService {
     public void bind(UUID tagId, UUID taskId) {
         requireTag(tagId);
         requireTask(taskId);
+        // 先查后插：正常路径快速返回 409
         if (taskTagRepository.exists(taskId, tagId)) {
             throw new TagAlreadyBoundException(tagId, taskId);
         }
-        taskTagRepository.add(taskId, tagId, OffsetDateTime.now());
+        try {
+            taskTagRepository.add(taskId, tagId, OffsetDateTime.now());
+        } catch (DuplicateKeyException e) {
+            // 并发兜底：task_tag 的复合主键 PRIMARY KEY(task_id, tag_id) 拦截重复绑定，转为 409
+            throw new TagAlreadyBoundException(tagId, taskId);
+        }
     }
 
     /**

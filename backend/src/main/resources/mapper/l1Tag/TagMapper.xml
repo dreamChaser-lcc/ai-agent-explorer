@@ -16,7 +16,7 @@
 
     <!-- 公共列清单：避免每个 select 重复写 6 个字段 -->
     <sql id="Base_Column_List">
-        id, name, description, status, create_time, update_time
+        id, name, description, status, version, create_time, update_time
     </sql>
 
     <!-- 公共筛选条件：分页查询和 count 必须共用，保证 total 与 list 一致 -->
@@ -34,9 +34,9 @@
     <!-- ==================== 新增 ==================== -->
     <insert id="insert">
         INSERT INTO l1_tag (
-            id, name, description, status, create_time, update_time
+            id, name, description, status, version, create_time, update_time
         ) VALUES (
-            #{po.id}, #{po.name}, #{po.description}, #{po.status}, #{po.createTime}, #{po.updateTime}
+            #{po.id}, #{po.name}, #{po.description}, #{po.status}, #{po.version}, #{po.createTime}, #{po.updateTime}
         )
     </insert>
 
@@ -82,15 +82,19 @@
         <include refid="Query_Where"/>
     </select>
 
-    <!-- ==================== 更新 ==================== -->
+    <!-- ==================== 更新（L4：乐观锁条件更新） ==================== -->
+    <!-- ★ 必须用 WHERE id = #{po.id} AND version = #{po.version}，不能只在 Java 内存里比对版本号；
+         数据库行锁保证并发更新时只有一个线程能匹配到旧 version 并成功将 version + 1，其余返回影响行数 0。 -->
     <update id="update">
         UPDATE l1_tag
         SET
             name        = #{po.name},
             description = #{po.description},
             status      = #{po.status},
+            version     = version + 1,
             update_time = #{po.updateTime}
         WHERE id = #{po.id}
+          AND version = #{po.version}
     </update>
 
     <!-- ==================== 删除 ==================== -->

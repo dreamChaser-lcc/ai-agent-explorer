@@ -179,19 +179,37 @@ CREATE TABLE IF NOT EXISTS request_pipline (
 CREATE UNIQUE INDEX IF NOT EXISTS uk_request_pipline_request_id ON request_pipline (request_id);
 
 -- ============================================================
--- L1 标签域最小CRUD
+-- L1 标签域最小CRUD（L4 新增 version 乐观锁字段）
 -- ============================================================
 CREATE TABLE IF NOT EXISTS l1_tag (
     id UUID PRIMARY KEY,
     name VARCHAR(255) NOT NULL,
     description TEXT NULL,
     status VARCHAR(32) NOT NULL,
+    version INT NOT NULL DEFAULT 0,
     create_time TIMESTAMP WITH TIME ZONE NOT NULL,
     update_time TIMESTAMP WITH TIME ZONE NULL
 );
 
+ALTER TABLE l1_tag ADD COLUMN IF NOT EXISTS version INT NOT NULL DEFAULT 0;
+
 CREATE UNIQUE INDEX IF NOT EXISTS idx_l1_tag_name ON l1_tag (name);
 CREATE INDEX IF NOT EXISTS uk_l1_tag_name ON l1_tag (status);
+
+-- ============================================================
+-- L4 幂等记录表（Idempotency-Key：防重复提交）
+-- ============================================================
+CREATE TABLE IF NOT EXISTS idempotency_record (
+    idem_key            VARCHAR(128) PRIMARY KEY,
+    request_fingerprint VARCHAR(64)  NOT NULL,
+    status              VARCHAR(32)  NOT NULL,
+    response_status     INT          NULL,
+    response_body       TEXT         NULL,
+    create_time         TIMESTAMP WITH TIME ZONE NOT NULL,
+    expire_time         TIMESTAMP WITH TIME ZONE NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS idx_idempotency_record_expire_time ON idempotency_record (expire_time);
 
 -- ============================================================
 -- L3 任务-标签关联表（多对多）

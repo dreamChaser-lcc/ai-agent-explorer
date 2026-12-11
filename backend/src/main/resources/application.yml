@@ -126,6 +126,10 @@ logging:
     com.aiexplorer.researchagent.infrastructure.persistence.store.mybatis: debug
 
 app:
+  # ===== L4：分布式锁实现选择 =====
+  lock:
+    # local（默认，lite/dev 无 Redis）/ redis（自实现 SETNX+Lua）/ redisson（生产推荐，需 Redis）
+    type: ${APP_LOCK_TYPE:local}
   # ===== 场景⑩：数据保留与清理 =====
   cleanup:
     enabled: ${APP_CLEANUP_ENABLED:true}

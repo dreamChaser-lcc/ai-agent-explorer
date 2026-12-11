@@ -38,6 +38,9 @@ public class TagEntity {
     /** 状态：ACTIVE / DISABLED（用 {@code TagStatus} 枚举名存储）。 */
     private String status;
 
+    /** 乐观锁版本号（L4：每次更新自增 1，防止并发更新覆盖）。 */
+    private Integer version;
+
     /** 创建时间（插入时由 Service 赋值）。 */
     private OffsetDateTime createTime;
 

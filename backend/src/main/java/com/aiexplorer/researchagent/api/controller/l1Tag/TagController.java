@@ -10,6 +10,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
@@ -20,6 +21,8 @@ import com.aiexplorer.researchagent.api.request.l1Tag.UpdateTagRequestDto;
 import com.aiexplorer.researchagent.api.response.PageResponse;
 import com.aiexplorer.researchagent.api.vo.l1Tag.TagVo;
 import com.aiexplorer.researchagent.application.service.l1Tag.TagService;
+import com.aiexplorer.researchagent.infrastructure.idempotency.l1Tag.IdempotencyService;
+import com.aiexplorer.researchagent.infrastructure.idempotency.l1Tag.PreventRepeatSubmit;
 
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
@@ -47,17 +50,44 @@ import jakarta.validation.Valid;
 public class TagController {
 
     private final TagService tagService;
+    private final IdempotencyService idempotencyService;
 
-    public TagController(TagService tagService) {
+    public TagController(TagService tagService, IdempotencyService idempotencyService) {
         this.tagService = tagService;
+        this.idempotencyService = idempotencyService;
     }
 
-    /** 创建标签：成功 201；重名 409（TAG_NAME_DUPLICATE）；参数非法 400（VALIDATION_ERROR）。 */
+    /** 创建标签：成功 201；重名 409（TAG_NAME_DUPLICATE）；参数非法 400（VALIDATION_ERROR）；支持可选 Idempotency-Key。 */
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     @Operation(summary = "创建标签",
-            description = "成功 201；重名 409（TAG_NAME_DUPLICATE）；参数非法 400（VALIDATION_ERROR + 字段明细）")
-    public TagVo create(@RequestBody @Valid CreateTagRequestDto dto) {
+            description = "成功 201；重名 409（TAG_NAME_DUPLICATE）；参数非法 400（VALIDATION_ERROR + 字段明细）；支持 Idempotency-Key 幂等重放")
+    public TagVo create(
+            @Parameter(description = "幂等键（可选，L4 防重复提交）")
+            @RequestHeader(value = "Idempotency-Key", required = false) String idempotencyKey,
+            @RequestBody @Valid CreateTagRequestDto dto) {
+        if (idempotencyKey == null || idempotencyKey.isBlank()) {
+            return tagService.createTag(dto);
+        }
+        return idempotencyService.execute(
+                idempotencyKey,
+                "POST",
+                "/api/tags",
+                dto,
+                HttpStatus.CREATED,
+                TagVo.class,
+                () -> tagService.createTag(dto));
+    }
+
+    /**
+     * 无感防重创建标签演示端点（L4：前端无需传 Idempotency-Key，后端 AOP 自动按参数指纹拦截 3 秒内重复提交）。
+     */
+    @PostMapping("/submit")
+    @ResponseStatus(HttpStatus.CREATED)
+    @PreventRepeatSubmit(seconds = 3)
+    @Operation(summary = "无感防重创建标签（L4 演示）",
+            description = "前端无需传 Idempotency-Key；3 秒内同一调用方提交相同参数会被 AOP 拦截返回 429（REPEAT_SUBMIT）")
+    public TagVo submitWithoutKey(@RequestBody @Valid CreateTagRequestDto dto) {
         return tagService.createTag(dto);
     }
 
