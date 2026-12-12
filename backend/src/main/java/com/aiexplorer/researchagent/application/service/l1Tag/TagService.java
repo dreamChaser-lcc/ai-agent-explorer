@@ -4,6 +4,9 @@ import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.UUID;
 
+import org.springframework.cache.annotation.CacheEvict;
+import org.springframework.cache.annotation.Cacheable;
+import org.springframework.cache.annotation.Caching;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -13,6 +16,7 @@ import com.aiexplorer.researchagent.api.request.l1Tag.ListTagRequestDto;
 import com.aiexplorer.researchagent.api.request.l1Tag.UpdateTagRequestDto;
 import com.aiexplorer.researchagent.api.response.PageResponse;
 import com.aiexplorer.researchagent.api.vo.l1Tag.TagVo;
+import com.aiexplorer.researchagent.infrastructure.cache.l1Tag.TagCacheConfiguration;
 import com.aiexplorer.researchagent.infrastructure.persistence.entity.l1Tag.TagEntity;
 import com.aiexplorer.researchagent.shared.exception.ConcurrentUpdateException;
 import com.aiexplorer.researchagent.shared.exception.TagNameDuplicateException;
@@ -44,15 +48,16 @@ public class TagService {
     }
 
     /**
-     * 创建标签（写事务；L4：先查后插 + 唯一约束兜底）。
+     * 创建标签（写事务；L4：先查后插 + 唯一约束兜底；L5：清除可能残留的 byName 空值缓存）。
      *
-     * <p>为什么“先查后插”不能省，同时又必须加 {@code DuplicateKeyException} 兜底：
-     * 先查可以在正常路径下提前给出语义清晰的错误；唯一约束则是并发窗口下最后防线，
-     * 捕获数据库冲突并转成 409，避免向客户端返回 500。</p>
+     * <p>为什么创建标签也要 {@code @CacheEvict(l1TagByName)}：
+     * {@link #getTagByName(String)} 为了防缓存穿透缓存了 {@code null}；
+     * 若之前有人查过这个不存在的标签名，创建成功后必须清掉那条空值占位，否则后续按名查还会读到 {@code null}。</p>
      *
      * @throws TagNameDuplicateException 名称已存在（→409）
      */
     @Transactional
+    @CacheEvict(cacheNames = TagCacheConfiguration.CACHE_TAG_BY_NAME, key = "#dto.name")
     public TagVo createTag(CreateTagRequestDto dto) {
         // 1. 正常路径提前拦截（友好报错，避免白白触发数据库唯一索引冲突）
         TagEntity existingTag = tagRepository.findByName(dto.getName());
@@ -81,17 +86,31 @@ public class TagService {
     }
 
     /**
-     * 按 id 查询（只读事务）。
+     * 按 id 查询（只读事务；L5：接入 @Cacheable 读缓存 + sync = true 单机防击穿）。
      *
-     * @throws TagNotFoundException 不存在（→404）
+     * <p>参数说明：</p>
+     * <ul>
+     *   <li>{@code cacheNames = l1TagById}：缓存空间名；</li>
+     *   <li>{@code key = "#id"}：SpEL 表达式，取形参 id 作为缓存 key（★ 千万别漏 # 号）；</li>
+     *   <li>{@code sync = true}：缓存未命中时同一 key 只放行一个线程回源查库，其余线程等待并复用缓存，防止缓存击穿。</li>
+     * </ul>
+     *
+     * @throws TagNotFoundException 不存在（→404，异常不会被 @Cacheable 缓存）
      */
     @Transactional(readOnly = true)
+    @Cacheable(cacheNames = TagCacheConfiguration.CACHE_TAG_BY_ID, key = "#id", sync = true)
     public TagVo getTagById(UUID id) {
         return tagConverter.toVo(requireExisting(id));
     }
 
-    /** 按名称查询（内部使用；不存在返回 null，不抛异常）。 */
+    /**
+     * 按名称查询（内部使用；不存在返回 null，不抛异常；L5：空值缓存防穿透）。
+     *
+     * <p>★ 刻意不写 {@code unless = "#result == null"}：当查询不存在的标签名时，
+     * Spring Cache 会把 {@code null} 也写入缓存占位，后续相同查询直接命中空值缓存不再打库。</p>
+     */
     @Transactional(readOnly = true)
+    @Cacheable(cacheNames = TagCacheConfiguration.CACHE_TAG_BY_NAME, key = "#name", sync = true)
     public TagVo getTagByName(String name) {
         TagEntity entity = tagRepository.findByName(name);
         return entity == null ? null : tagConverter.toVo(entity);
@@ -161,13 +180,21 @@ public class TagService {
     }
 
     /**
-     * 更新标签（写事务，部分更新 + L4 乐观锁）：不存在 404；改名冲突 409；版本冲突 409。
+     * 更新标签（写事务，部分更新 + L4 乐观锁 + L5 Cache-Aside 删缓存）：
+     * 不存在 404；改名冲突 409；版本冲突 409。
+     *
+     * <p>L5 失效策略：方法成功返回后（先改 DB 再删缓存）同时清除 {@code l1TagById} 的当前 id
+     * 与 {@code l1TagByName} 的全部缓存（防止改名后旧名缓存残留）。</p>
      *
      * @throws TagNotFoundException      不存在（→404）
      * @throws TagNameDuplicateException 新名称已存在（→409）
      * @throws ConcurrentUpdateException 乐观锁版本冲突（→409 CONCURRENT_CONFLICT）
      */
     @Transactional
+    @Caching(evict = {
+            @CacheEvict(cacheNames = TagCacheConfiguration.CACHE_TAG_BY_ID, key = "#id"),
+            @CacheEvict(cacheNames = TagCacheConfiguration.CACHE_TAG_BY_NAME, allEntries = true)
+    })
     public TagVo updateTag(UUID id, UpdateTagRequestDto dto) {
         TagEntity entity = requireExisting(id);
 
@@ -208,11 +235,15 @@ public class TagService {
     }
 
     /**
-     * 删除标签（写事务）：不存在抛 404。
+     * 删除标签（写事务 + L5 Cache-Aside 删缓存）：不存在抛 404。
      *
      * @throws TagNotFoundException 不存在（→404）
      */
     @Transactional
+    @Caching(evict = {
+            @CacheEvict(cacheNames = TagCacheConfiguration.CACHE_TAG_BY_ID, key = "#id"),
+            @CacheEvict(cacheNames = TagCacheConfiguration.CACHE_TAG_BY_NAME, allEntries = true)
+    })
     public void deleteTag(UUID id) {
         requireExisting(id);
         tagRepository.deleteById(id);
