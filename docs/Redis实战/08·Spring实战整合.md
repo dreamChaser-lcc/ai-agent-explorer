@@ -27,6 +27,7 @@
 - [8. 概念课导航（01~07 什么时候读）](#8-概念课导航0107-什么时候读)
 - [9. 动手实验清单（按顺序做）](#9-动手实验清单按顺序做)
 - [10. 常见坑速查](#10-常见坑速查)
+  - [10.1 实战排障：本地 Windows Redis 与 Docker Redis 双开（6379 被截胡）](#101-实战排障本地-windows-redis-与-docker-redis-双开6379-被截胡)
 - [11. 一句话总结](#11-一句话总结)
 
 ---
@@ -979,6 +980,49 @@ Long count = redisTemplate.opsForValue().increment("views:article:1");
 | `KEYS *` 在生产 | 阻塞单线程，全站卡顿 | 用 `SCAN` 游标遍历 |
 | 锁不设 TTL | 进程崩 → 死锁 | 永远 `setIfAbsent(key, val, ttl)` 三参版 |
 | 释放锁不用 Lua | 可能误删别人的锁 | token + Lua compare-and-del（§5.2） |
+| 本地与 Docker 双开 6379 | `docker exec ... KEYS *` 为空，缓存写进旧版 Redis | 见下方 §10.1 四步排查法，停用本地 Redis 服务或改 Docker 映射端口 |
+| `@Cacheable(sync=true)` + 动态 `TtlFunction` | 正常缓存 TTL 意外变成空值短 TTL（如 `60s`） | `sync=true` 查库前硬编码传 `value=null`，需拆开缓存空间或去掉 `sync=true`（见 L5 §5.5） |
+
+### 10.1 实战排障：本地 Windows Redis 与 Docker Redis 双开（6379 被截胡）
+
+> **典型现象**：执行 `docker exec -it research-redis redis-cli` → `KEYS *` 是空的；但直接在 Windows 宿主机敲 `redis-cli` 却能看到连接池和业务数据。
+
+#### 为什么两个都占 `6379` 却没报端口冲突？
+因为绑定地址不同：Windows 本地服务 `redis-server.exe` 精确绑定了 IPv4 的 **`127.0.0.1:6379`**，而 Docker 绑定在 **`[::]:6379`** / **`[::1]:6379`**。连接 `localhost:6379`（解析到 IPv4 `127.0.0.1`）时，Windows 会优先路由给**精确匹配的 `127.0.0.1:6379`**，导致 Docker 里的 `research-redis` 被架空。
+
+#### 四步定位法（通用口诀：看连接数 → 查监听者 → 反查连接方 → 对版本）
+
+**第 1 步：对比两边 `CLIENT LIST`（一眼分真假）**
+- Docker `research-redis` 里只有 1 条连接且 `cmd=client|list` → 说明只是你自己连上去的，没有任何应用连进来；
+- 宿主机 `redis-cli` 里一下子冒出 **25 条连接**（24 条 `cmd=ping` + 1 条 `flags=P sub=1 cmd=subscribe`）→ 这是 **Redisson 连接池的标志性特征**（默认最小空闲连接 24 + 1 条 Pub/Sub 订阅连接），说明连在这边的是 Java 后端。
+
+**第 2 步：查谁在监听 `6379`（抓“双开”实锤）**
+```powershell
+Get-NetTCPConnection -LocalPort 6379 -State Listen | Select-Object LocalAddress, LocalPort, OwningProcess
+# 根据查到的 PID 反查进程名与路径
+Get-CimInstance Win32_Process -Filter "ProcessId=<PID>" | Select-Object ProcessId, Name, CommandLine
+```
+重点看 `LocalAddress`：`127.0.0.1`（Windows 本地 `redis-server.exe`）会截胡 `::`（`com.docker.backend.exe`）和 `::1`（`wslrelay.exe`）。
+
+**第 3 步：顺着客户端临时端口反查“到底是哪个应用连的”**
+`CLIENT LIST` 里的 `addr=127.0.0.1:56238~56262` 是客户端发起连接时的临时端口，用 `-RemotePort 6379` 直接反查 PID：
+```powershell
+Get-NetTCPConnection -RemotePort 6379 | Select-Object LocalPort, RemotePort, OwningProcess
+Get-CimInstance Win32_Process -Filter "ProcessId=<OwningProcess>" | Select-Object Name, CommandLine
+```
+看到 `java.exe ... ResearchAgentApplication` 即 100% 实锤。
+
+**第 4 步：交叉验证版本号（一秒闭环）**
+- 访问 `http://localhost:8080/actuator/health`，看 `components.redis.details.version`；
+- Docker Compose 配的是 `redis:7-alpine`（7.x），而返回 `5.0.14.1` 则与本地 Windows Redis `redis-cli INFO server` 完全一致。
+
+#### 彻底解决（二选一）
+- **方案 A（推荐）：停用并禁用 Windows 本地旧版 Redis 5.0**（管理员 PowerShell 执行，然后重启后端）：
+  ```powershell
+  Stop-Service Redis
+  Set-Service Redis -StartupType Disabled
+  ```
+- **方案 B（想保留本地 Redis）**：将 Docker `docker-compose.yml` 宿主机映射改为 `6380:6379`，同步把 `application-dev-docker.yml` 中 `spring.data.redis.port` 改为 `6380`。
 
 ---
 
