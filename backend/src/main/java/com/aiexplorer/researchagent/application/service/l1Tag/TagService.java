@@ -7,6 +7,7 @@ import java.util.UUID;
 import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.cache.annotation.Cacheable;
 import org.springframework.cache.annotation.Caching;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -17,6 +18,7 @@ import com.aiexplorer.researchagent.api.request.l1Tag.UpdateTagRequestDto;
 import com.aiexplorer.researchagent.api.response.PageResponse;
 import com.aiexplorer.researchagent.api.vo.l1Tag.TagVo;
 import com.aiexplorer.researchagent.infrastructure.cache.l1Tag.TagCacheConfiguration;
+import com.aiexplorer.researchagent.infrastructure.messaging.l1Tag.TagChangedEvent;
 import com.aiexplorer.researchagent.infrastructure.persistence.entity.l1Tag.TagEntity;
 import com.aiexplorer.researchagent.shared.exception.ConcurrentUpdateException;
 import com.aiexplorer.researchagent.shared.exception.TagNameDuplicateException;
@@ -42,9 +44,15 @@ public class TagService {
     /** PO → VO 转换器。 */
     private final TagConverter tagConverter;
 
-    public TagService(TagRepository tagRepository, TagConverter tagConverter) {
+    /** L6：Spring 领域事件发布器（由 TagEventOutboxBridge 在事务 AFTER_COMMIT 后转投 Kafka/本地总线）。 */
+    private final ApplicationEventPublisher eventPublisher;
+
+    public TagService(TagRepository tagRepository,
+                      TagConverter tagConverter,
+                      ApplicationEventPublisher eventPublisher) {
         this.tagRepository = tagRepository;
         this.tagConverter = tagConverter;
+        this.eventPublisher = eventPublisher;
     }
 
     /**
@@ -82,6 +90,9 @@ public class TagService {
             // 此处转成业务 409 异常，绝不让全局兜底返回 500。
             throw new TagNameDuplicateException(dto.getName());
         }
+        // L6：发布 CREATED 领域事件（挂在当前事务上，只有事务 COMMIT 后才真正发往 MQ）
+        eventPublisher.publishEvent(TagChangedEvent.of(
+                TagChangedEvent.TYPE_CREATED, entity.getId(), entity.getName(), entity.getVersion()));
         return tagConverter.toVo(entity);
     }
 
@@ -108,9 +119,13 @@ public class TagService {
      *
      * <p>★ 刻意不写 {@code unless = "#result == null"}：当查询不存在的标签名时，
      * Spring Cache 会把 {@code null} 也写入缓存占位，后续相同查询直接命中空值缓存不再打库。</p>
+     *
+     * <p>★ 刻意不加 {@code sync = true}：Spring Data Redis 3.5 的 {@code sync=true} 路径在查库前就调用
+     * {@code TtlFunction(key, null)}，无法区分空值（60s 短 TTL）与正常值（10~12m 抖动 TTL）；
+     * 不加 {@code sync=true} 会走 {@code put(key, value)}，框架会把真实返回值传给 {@code TtlFunction}。</p>
      */
     @Transactional(readOnly = true)
-    @Cacheable(cacheNames = TagCacheConfiguration.CACHE_TAG_BY_NAME, key = "#name", sync = true)
+    @Cacheable(cacheNames = TagCacheConfiguration.CACHE_TAG_BY_NAME, key = "#name")
     public TagVo getTagByName(String name) {
         TagEntity entity = tagRepository.findByName(name);
         return entity == null ? null : tagConverter.toVo(entity);
@@ -231,6 +246,9 @@ public class TagService {
         }
         // 更新内存实体版本号，确保返回的 VO 与数据库最新 version 一致
         entity.setVersion(expectedVersion + 1);
+        // L6：发布 UPDATED 领域事件（事务 COMMIT 后投递）
+        eventPublisher.publishEvent(TagChangedEvent.of(
+                TagChangedEvent.TYPE_UPDATED, entity.getId(), entity.getName(), entity.getVersion()));
         return tagConverter.toVo(entity);
     }
 
@@ -245,8 +263,11 @@ public class TagService {
             @CacheEvict(cacheNames = TagCacheConfiguration.CACHE_TAG_BY_NAME, allEntries = true)
     })
     public void deleteTag(UUID id) {
-        requireExisting(id);
+        TagEntity existing = requireExisting(id);
         tagRepository.deleteById(id);
+        // L6：发布 DELETED 领域事件（事务 COMMIT 后投递）
+        eventPublisher.publishEvent(TagChangedEvent.of(
+                TagChangedEvent.TYPE_DELETED, existing.getId(), existing.getName(), existing.getVersion()));
     }
 
     /** 统一"取不到就 404"。 */
