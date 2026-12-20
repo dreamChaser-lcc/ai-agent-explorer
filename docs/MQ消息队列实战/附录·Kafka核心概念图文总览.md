@@ -146,6 +146,60 @@ LAG = log-end - committed = 6 - 1 = 5 条积压
 ⑤ 误区：Broker 不是"一个 topic 一个服务"——一个 Broker 承载成百上千个分区的不同角色
 ```
 
+### Broker vs Topic/Partition 怎么区分（2026-12-11 学员问）
+
+```text
+容易混的原因：Broker 的图里画着 Partition0(Leader)/Partition1(Replica)——
+看起来"Broker 里装着 Topic 的结构"，实际是【Broker 上存放了各 Topic 的分区】
+```
+
+**层次关系（从上到下）**：
+
+```text
+Cluster（集群 = 多个 Broker）
+ └─ Broker（节点/进程：一台机器 = 一个 Broker）
+     └─ 存放多个 Partition（来自不同 Topic）
+         └─ 每个 Partition 属于某一个 Topic
+             └─ 每个 Partition 有 1 Leader + N Follower（分布在不同 Broker）
+```
+
+**一张图（2 Topic × 3 分区 × 2 Broker）**：
+
+```text
+Broker 1（进程/机器）                Broker 2（进程/机器）
+├─ l1-tag-events  Partition 0 (Leader)    ├─ l1-tag-events  Partition 1 (Leader)
+├─ l1-tag-events  Partition 2 (Replica)   ├─ l1-tag-events  Partition 2 (Leader)
+├─ order-events   Partition 0 (Leader)    ├─ order-events   Partition 0 (Replica)
+└─ ...（成百上千个分区，来自不同 Topic）   └─ ...
+```
+
+**概念对比表**：
+
+| 概念 | 是什么 | 类比（数据库） | 类比（房子） |
+|---|---|---|---|
+| **Broker** | **节点/进程**（物理载体） | 一台数据库服务器 | 一栋房子 |
+| **Topic** | **逻辑分类**（频道） | 一张表 | 一个房间（按用途分） |
+| **Partition** | Topic 的**分片**（实际存储 + 顺序单位） | 表的分片（user_0..user_3） | 房间里的货架 |
+| **Replica** | 分区的**副本**（Leader+Follower） | 主从库 | 货架的备份 |
+| **Cluster** | 多个 Broker 组成 | 数据库集群 | 小区 |
+
+**关键区分点**：
+
+```text
+① 实体性：Broker 是【物理实体】（进程/机器）；Topic 是【逻辑概念】（不是机器）
+② 管什么：Broker 管"承载/请求/副本同步"；Topic 管"消息分类 + 分区数 + 保留策略"
+③ 存储在哪里：分区【实体】存在 Broker 的磁盘上——一个 Broker 上有很多分区（来自不同 Topic）
+④ 分布：一个 Topic 的分区【分散在多个 Broker】（负载均衡）；分区数 > Broker 数时一个 Broker 存多个分区
+⑤ 副本：同一分区的副本在【不同 Broker】（容灾）；单节点集群（本项目 docker）replicas=1 无副本
+```
+
+**一句话**：
+
+```text
+Broker = 机器/进程（载体）；Topic = 逻辑频道（分类）；Partition = 载体上的分片（真正存数据）
+→ Broker 上存的是"分区"，不是"Topic"；一个 Topic 的分区分散在多个 Broker
+```
+
 ## 6. Producer（生产者）
 
 ```text

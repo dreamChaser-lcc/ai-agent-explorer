@@ -110,7 +110,7 @@ public class SummarizeResearchTool {
 
 **三条规则**：
 
-1. **顺序固定**：构造器 → 字段注入 → `@PostConstruct`。所以在构造器里**不要用**被 `@Value` 注入的字段（那时还是 null）——这是我们场景⑧ 里 `LlmProperties` 兜底判空的原因之一；
+1. **顺序固定**：构造器 → 字段注入 → `@PostConstruct`。所以在构造器里**不要用**被 `@Value` 注入的字段（那时还是 null）——本项目的演示见 [`BeanLifecycleDemo`](../../backend/src/main/java/com/aiexplorer/researchagent/infrastructure/config/BeanLifecycleDemo.java)（[网页版](https://github.com/dreamChaser-lcc/ai-agent-explorer/blob/main/backend/src/main/java/com/aiexplorer/researchagent/infrastructure/config/BeanLifecycleDemo.java)）：`@Value` 字段 `applicationName` 在构造器里打印为 `null`，`@PostConstruct` 里才有值。★ 更正：此前此处写的「场景⑧ `LlmProperties` 兜底判空」有误——[`LlmProperties`](../../backend/src/main/java/com/aiexplorer/researchagent/infrastructure/config/LlmProperties.java) 是 `@ConfigurationProperties` **record（构造器绑定）**，不属于 `@Value` 字段注入；
 2. **初始化回调三兄弟**（按序执行），常用 `@PostConstruct`（JSR-250 标准注解，与 Spring 解耦）；
 3. **`@PreDestroy` 在容器正常关闭时触发**（Ctrl+C / kill -15），`kill -9` 不会。
 
@@ -320,9 +320,132 @@ NoUniqueBeanDefinitionException:
 |---|---|---|
 | `@Primary` | 标在其中一个 bean 上：默认选它 | "有一个默认实现，其余是特殊情况" |
 | `@Qualifier("名字")` | 注入处指定：`@Qualifier("httpClientLlmClient")` | "这次我明确要某个实现" |
-| 按名匹配 | 参数名 = bean 名 | 隐晦，不推荐 |
+| 按名匹配 | **注入点名字（构造器参数名 / 字段名）= Bean 名** | 隐晦，不推荐 |
 
-**项目现状**：我们用"配置条件选择"（[⑧下游调用治理](../业务场景实战/⑧下游调用治理.md) §三：`LlmClientConfiguration` 里按 `clientImpl` 返回一个），避免了多 bean 冲突——这也是一种解法（工厂模式 + 条件装配）。三种思路对比着记。
+**"按名匹配"到底怎么匹配（2026-12-11 学员问）**：
+
+```java
+// 有两个同类型 Bean：httpClientLlmClient / langChain4jLlmClient
+// 写法 A：构造器注入 → 看【参数名】
+@Service
+public class A {
+    public A(ResearchLlmClient httpClientLlmClient) { ... }   // 参数名 = Bean 名 → 匹配
+}
+
+// 写法 B：字段注入 → 看【字段名】
+@Service
+public class B {
+    @Autowired
+    private ResearchLlmClient httpClientLlmClient;             // 字段名 = Bean 名 → 匹配
+}
+```
+
+```text
+★ 统一说法：让【注入点的名字】（构造器参数名 / 字段名）与【Bean 名】保持一致
+★ 为什么容易对上：默认 Bean 名 = 类名首字母小写（如 TagService → tagService），
+  字段/参数常写成同名小写 → 自然匹配
+★ 前提：编译保留参数名（Spring Boot 的 maven 插件默认 -parameters）
+★ 为什么不推荐：隐式依赖——名字一改就换实现或启动失败（编译不报错）；
+  IDE 看不出依赖关系；新人看不懂为什么注入的是这个 → 显式 @Qualifier 更安全
+```
+
+### Bean 名是什么？区分大小写吗（2026-12-11 学员问）
+
+```text
+Bean 名 = Bean 在 Spring 容器里的唯一标识（类似 Map 的 key）
+```
+
+| 来源 | 默认 Bean 名 | 例子 |
+|---|---|---|
+| `@Component` / `@Service` / `@Repository` / `@Controller` 类 | **类名首字母小写** | `TagService` → `tagService` |
+| `@Bean` 方法 | **方法名** | `@Bean public LlmClient llmClient()` → `llmClient` |
+
+```text
+显式指定：
+  @Component("tagDomain")          → Bean 名 = tagDomain
+  @Bean("myClient") / @Bean(name = "myClient")
+作用：
+  @Qualifier("名字") / 按名匹配 / applicationContext.getBean("名字") / 日志与 Actuator 显示
+唯一性：同一容器里 Bean 名不能重复（否则报错或覆盖，spring.main.allow-bean-definition-overriding）
+```
+
+**大小写：区分（大小写敏感）**：
+
+```text
+httpClientLlmClient ≠ HttpClientLlmClient
+按名匹配要求【完全一致】（含大小写）：字段 httpClientLlmClient ↔ Bean 名 httpClientLlmClient ✓
+applicationContext.getBean("LLMClient") → 找不到 llmClient（默认名首字母小写）✗
+```
+
+```text
+★ 特例：类名前两个字母都大写（如 HTTPClient）→ Introspector.decapitalize 不改名（保持 HTTPClient）
+★ 前端类比：Bean 名 ≈ 容器 key（container.get('httpClientLlmClient')，key 区分大小写）
+```
+
+**四种解法归类**（3 种消歧 + 1 种绕开）：
+
+| # | 解法 | 性质 |
+|---|---|---|
+| 1 | `@Primary` | 消歧（默认首选） |
+| 2 | `@Qualifier("名")` | 消歧（显式指定） |
+| 3 | **注入点名字 = Bean 名**（参数名/字段名） | 消歧（**隐式**，不推荐） |
+| 4 | 工厂/条件装配 | **绕开**（不产生多 Bean） |
+
+**项目现状**：我们用"配置条件选择"（[⑧下游调用治理](../业务场景实战/⑧下游调用治理.md) §三：`LlmClientConfiguration` 的单个 `@Bean llmClient(...)` 按 `llmProperties` 返回不同实现），避免了多 bean 冲突——第四种（工厂模式 + 条件装配）。四种思路对比着记。
+
+---
+
+### 5.1 Bean 注入的完整规则与查找流程（总览）
+
+把前面的"按类型找、多 Bean 消歧、按名匹配"串成一条完整的执行流水线，Spring 每次往构造器/字段/方法参数里塞 Bean 时，内部（`DefaultListableBeanFactory.doResolveDependency`）都严格按以下 **4 步** 走：
+
+```text
+① 识别注入点
+   · 构造器注入（单构造器可省 @Autowired；多构造器必须标 @Autowired 指定）
+   · 字段 / Setter 注入（标 @Autowired 或 @Resource）
+   · @Bean 方法参数（天然自动注入，无需写 @Autowired）
+       ↓
+② 特殊容器类型拦截（直接打包，绝不会触发"多 Bean 冲突"）
+   · List<T>           → 收集全部 T 实现（按 @Order 排序）
+   · Map<String, T>    → 收集全部 T 实现（key = Bean 名，value = 实例，策略模式神器）
+   · Optional<T>       → 找不到不报错，返回 Optional.empty()
+   · ObjectProvider<T> → 延迟/可选获取（如本项目 PreventRepeatSubmitAspect 注入 Redis）
+       ↓（普通单对象 T）
+③ 按类型（byType）检索候选 Bean（若标了 @Qualifier("名") 则先按名过滤）
+   ├─ 命中 0 个：
+   │    ├─ required = true（默认） → ❌ 抛 NoSuchBeanDefinitionException（启动失败）
+   │    └─ required = false        → 注入 null
+   ├─ 命中 1 个：
+   │    └─ 直接取出实例（未创建则先递归实例化，见 3.4 / 第六节）✔
+   └─ 命中 ≥ 2 个（进入消歧优先级链）：
+        (1) @Primary       → 仅 1 个标了 @Primary 则胜出（多个 @Primary 直接报错）
+        (2) @Priority      → 数值越小优先级越高
+        (3) 按名兜底(byName)→ 注入点名（参数名/字段名）精确匹配 Bean 名（区分大小写）
+        (4) 仍无法唯一确定  → ❌ 抛 NoUniqueBeanDefinitionException
+```
+
+#### ① `@Autowired` vs `@Resource` 查找规则对比（高频面试题）
+
+| 维度 | `@Autowired`（Spring 原生） | `@Resource`（Jakarta 标准） |
+|---|---|---|
+| **默认匹配顺序** | **先 byType** → 多候选再 `@Primary` / `@Qualifier` / byName | 未指定 `name` 时：**先 byName（按字段名）→ 找不到再 byType**；显式指定 `name` 时只按名查 |
+| **指定名称写法** | 配合 `@Qualifier("beanName")` | 直接 `@Resource(name = "beanName")` |
+| **支持位置** | 构造器、字段、Setter、方法参数 | 字段、Setter（**不支持构造器注入**） |
+| **找不到允许为空** | `@Autowired(required = false)` | 不支持 `required = false` |
+
+#### ② 三种注入方式对比与工程推荐
+
+| 注入方式 | 写法 | 优点 | 缺点 / 建议 |
+|---|---|---|---|
+| **构造器注入（首选）** | `public A(B b) { this.b = b; }` | 依赖可加 `final`（不可变）、单测可直接 `new A(mockB)`、循环依赖启动即暴露 | 构造器参数超过 5~6 个时说明类职责过重（该拆分了） |
+| **Setter 注入** | `@Autowired public void setB(B b)` | 适合**可选依赖**或运行期可替换依赖 | 依赖不能加 `final`，可能忘记注入 |
+| **字段注入（不推荐）** | `@Autowired private B b;` | 写起来少几行代码 | 无法 `final`、脱离 Spring 难单测、容易掩盖类依赖膨胀（Spring 官方已不推荐） |
+
+#### ③ 本项目中的真实注入范例速查
+
+- **单实现构造器注入**：`TagService(TagRepository, TagConverter, ApplicationEventPublisher)` → 单构造器省略 `@Autowired`，三个参数均按类型唯一命中。
+- **可选依赖 `ObjectProvider`**：`PreventRepeatSubmitAspect` 注入 `ObjectProvider<StringRedisTemplate>` → 无 Redis 时 `getIfAvailable()` 安全返回 `null`，不阻断启动。
+- **条件装配绕开多 Bean 冲突**：`IdempotencyStoreConfiguration` / `TagLockConfiguration` 通过 `@ConditionalOnProperty` + `@ConditionalOnMissingBean` 确保容器里始终只有 **1 个** 目标实现 Bean，上层只管按接口注入即可。
 
 ---
 
@@ -341,23 +464,95 @@ NoUniqueBeanDefinitionException:
 
 ```text
 一级缓存 singletonObjects        成品 Bean
-二级缓存 earlySingletonObjects   半成品（已实例化、未完成注入）
-三级缓存 singletonFactories      能生产半成品的工厂
+二级缓存 earlySingletonObjects   半成品（已实例化、未完成注入）——早期引用（可能含提前生成的 AOP 代理）
+三级缓存 singletonFactories      能生产半成品的工厂（ObjectFactory）
+```
+
+**三级缓存都用吗？为什么要三级而不是两级（2026-12-11 学员问）**：
+
+```text
+① 纯"解决循环依赖"：两级就够（A 的半成品放二级缓存 → B 能拿到）
+② 三级缓存存在的真正原因：AOP 代理（@Transactional / @Async 等会生成代理）
+   · 若 A 是代理对象，B 拿到的 A 必须是【代理】（否则事务/切面不生效——生命周期不一致）
+   · 但代理应该"A 初始化完成后"再生成；只有在【出现循环依赖时】才需要提前生成
+③ 三级缓存（singletonFactories）= "延迟决定要不要提前生成代理"的工厂：
+   · 无循环依赖 → 工厂不触发，不提前生成代理
+   · 有循环依赖 → B 要 A 时调用工厂 getEarlyBeanReference() → 必要时提前生成 A 的代理
+     → 把"早期引用"放二级缓存 earlySingletonObjects → 返回给 B
+④ 二级缓存 = 缓存"已生成的早期引用"（保证多次获取拿到同一个代理对象，避免重复生成）
+```
+
+```text
+★ Spring 内部：三个缓存都参与（一级成品 / 二级早期引用 / 三级工厂）
+★ 简化记忆：三级 = 工厂（能造半成品）；二级 = 半成品（早期引用）；一级 = 成品
+★ 如果没有 AOP：三级工厂返回的就是原始半成品，放二级 → 效果等同"两级"
+```
+
+**能解的场景：字段 / setter 注入的循环依赖**（代码）：
+
+```java
+@Service
+public class FieldA {
+    @Autowired
+    private FieldB fieldB;      // ① A 先 new 出来（无参构造）→ 对象已存在 → 再注入 B
+}
+
+@Service
+public class FieldB {
+    @Autowired
+    private FieldA fieldA;      // ② B 注入 A 时，从三级缓存拿到 A 的半成品
+}
+// → 启动成功（"能跑" ≠ "该这么写"，见 6.4）
 ```
 
 **流程**（字段/setter 注入时）：
 
 ```text
-创建 A → 实例化后先把"工厂"放进三级缓存 → A 注入 B 时发现要创建 B
-→ 创建 B → B 注入 A 时从三级缓存拿到 A 的半成品 → B 完成 → 放一级缓存
-→ 回到 A 继续注入 → A 完成
+① 创建 A：new FieldA()（无参构造）→ 对象存在但依赖没注入
+   → 把 A 的"工厂"放进三级缓存 singletonFactories
+② A 注入 B：发现要创建 FieldB
+   → new FieldB()（无参构造）
+③ B 注入 A：从三级缓存拿到 A 的半成品（早期引用）→ B 完成 → 放一级缓存（成品）
+④ 回到 A：注入 B（成品）→ A 完成 → 放一级缓存
 ```
 
 前端类比：ES Module 循环 import 时，JS 也会先给出"占位导出"再填充——同一个思想：**先给半成品引用，事后再补全**。
 
 ### 6.3 为什么构造器注入的循环依赖无解
 
+**代码（启动直接报错）**：
+
+```java
+@Service
+public class CtorA {
+    private final CtorB ctorB;
+    public CtorA(CtorB ctorB) { this.ctorB = ctorB; }   // 创建 A 前，B 必须已存在
+}
+
+@Service
+public class CtorB {
+    private final CtorA ctorA;
+    public CtorB(CtorA ctorA) { this.ctorA = ctorA; }   // 创建 B 前，A 必须已存在
+}
+// → BeanCurrentlyInCreationException：鸡生蛋蛋生鸡
+```
+
 构造器注入要求"创建 A 之前 B 必须就绪"，而三级缓存的解法是"先把半成品 A 给 B"——但半成品 A 还没诞生（构造器没执行完），无物可给。所以：**构造器注入的循环依赖，Spring 直接报错，这是提醒你重新设计**（通常意味着两个类职责纠缠，应抽出第三个类）。
+
+**为什么不矛盾（对比表）**：
+
+| | 字段/setter 注入 | 构造器注入 |
+|---|---|---|
+| 创建顺序 | **先 new（无参）→ 再注入** | **参数就绪才能 new** |
+| 有没有半成品 | **有**（对象已存在、依赖未注入） | **没有**（构造器没跑完） |
+| 三级缓存 | ✅ **能解** | ❌ **无物可给** → 报错 |
+| Spring 行为 | 正常启动 | `BeanCurrentlyInCreationException` |
+
+```text
+★ 不是"有解 vs 无解"矛盾，而是"两种注入方式的创建时机不同"：
+  字段注入 → 半成品先诞生 → 交给别人 → 事后补全
+  构造器注入 → 没有半成品 → 根本没有"先给引用"的机会 → 无解（提醒重新设计）
+```
 
 ### 6.4 实际建议
 
@@ -417,6 +612,10 @@ NoUniqueBeanDefinitionException:
 ```java
 // A 变更 → 发布事件 → B 监听；B 变更 → 发布事件 → A 监听
 // 两者都只依赖 ApplicationEventPublisher，互不依赖
+// 注：ApplicationEventPublisher / @EventListener 都属于 Spring Framework（spring-context），
+//     不是 Spring Boot 的；容器自动提供，构造器注入即可
+// → 系统讲解见 [SP12·Spring 事件机制](SP12·Spring事件机制.md)；
+//   项目落地见 [L6·事件与MQ](../实战需求/L6·事件与MQ.md)
 ```
 
 #### 对比表
@@ -582,3 +781,103 @@ Service/Controller 不把"某次请求的数据"存在字段里，数据全部�
 Spring bean 默认全是单例 → 所以"bean 必须无状态"是铁律
 （本项目 0 处 @Scope 正是这个纪律的体现）
 ```
+
+#### 六、多例 Bean 场景 + 能不能用多个单例变相 + 解法（2026-12-11 学员问）
+
+**场景**：
+
+```text
+① 有状态、且【每个使用者要一份独立状态】的对象
+   （一次任务/请求的上下文、任务处理器、状态机）
+② 非线程安全、有可变字段的对象（不能单例共享）
+③ "每次获取都需要全新对象"（本质 = 依赖容器的 new）
+```
+
+**"用多个单例变相形成"——不行**：
+
+```text
+多例 ≠ 多个单例：
+  单例：启动时创建【固定一个】，所有人共享
+  多例：每次【获取】时新建，数量动态
+"多个单例" = 固定 N 个实例（仍共享）→ 解决不了"每次一个"
+★ 单例可以有状态（AtomicLong/ConcurrentHashMap），但那是【全局共享】状态；
+  多例要的是【按使用者隔离】的状态
+```
+
+**"按维度隔离状态"的替代方案（单例 + 隔离手段）**：
+
+| 需求 | 方案 |
+|---|---|
+| 每请求一个状态 | **ThreadLocal**（单例 + ThreadLocal）——Web 请求一线程，常替代多例 |
+| 按 ID 隔离 | 单例 + `ConcurrentHashMap<id, 状态>`（要清理，防泄漏） |
+| 一次任务状态 | **方法内局部变量**（最简单最推荐——根本不用 Bean） |
+| 会话状态 | `@SessionScope` / Redis |
+| 对象复用 | **对象池**（HikariCP 等） |
+
+**多例的"解法"（每次获取新实例）**：
+
+| 解法 | 写法 | 说明 |
+|---|---|---|
+| **`ObjectProvider<T>`**（Spring 推荐） | `ObjectProvider<TaskContext> p; p.getObject()` | 每次新实例 |
+| **`@Lookup`**（方法注入） | `@Lookup protected abstract TaskContext createContext();` | Spring 生成子类，每次新建 |
+| **代理模式** | `@Scope(value="prototype", proxyMode=ScopedProxyMode.TARGET_CLASS)` | 注入代理，调用转发到新实例 |
+| `ApplicationContext.getBean(Class)` | 每次 getBean 新实例 | 不推荐（强依赖容器） |
+| JSR-330 `Provider<T>` | 类似 ObjectProvider | 可选 |
+
+**销毁注意**：`@PreDestroy` 不会调（容器不保存引用）→ 手动清理（try-with-resources / close）。
+
+**企业实践优先级**：
+
+```text
+方法局部变量 > ThreadLocal（请求级） > Map/Redis（跨请求） > 多例 Bean（最后考虑）
+多例 Bean 不要直接注入单例（会变单例）——最经典的坑
+```
+
+**前端类比**：单例 ≈ 全局模块实例；多例 ≈ 每次 new；ObjectProvider ≈ 传工厂函数 `() => new X()`。
+
+#### 七、企业项目里 Bean 会有状态吗（2026-12-11 学员问）
+
+```text
+结论：99% 的 Bean 是无状态的；"有状态"也存在，但必须【可控】（不可变 / 线程安全 / 隔离）
+```
+
+| 类型 | 例子 | 线程安全 | 企业常见度 |
+|---|---|---|---|
+| **无状态（主流）** | Controller / Service / Repository | ✅ 天然安全 | **99%** |
+| **不可变状态** | `@ConfigurationProperties` record、ObjectMapper、RestTemplate | ✅ 只读 | 常见 |
+| **线程安全共享状态** | `AtomicLong`、`ConcurrentHashMap`、`MeterRegistry`、Caffeine | ✅ 并发容器保证 | 监控/缓存 |
+| **隔离状态** | `ThreadLocal`、`@RequestScope`、`@SessionScope` | ✅ 每请求/线程一份 | Web 场景 |
+| **可变共享状态（危险）** | Service 里 `private User currentUser;` | ❌ 并发串数据 | **反模式** |
+| **多例 Bean** | `@Scope("prototype")` | — | 少 |
+
+**判断标准**：
+
+```text
+问："这个 Bean 的字段会不会被并发请求同时读写？"
+  · 不会（无字段/只读字段）→ 无状态 ✓
+  · 会（可写字段）→ 必须选：不可变 / 线程安全 / 隔离（ThreadLocal / RequestScope）
+```
+
+**真实事故（经典）**：
+
+```java
+@Service
+public class OrderService {
+    private User currentUser;   // ❌ 单例 + 可变字段 → A 请求写入，B 请求读走 A 的数据
+}
+```
+
+**企业实践**：
+
+```text
+【规范】Controller/Service/Repository 默认无状态（Spring 默认单例成立的前提）
+【有状态需求的正解】
+  · 配置     → @ConfigurationProperties（record/不可变）
+  · 计数监控 → AtomicLong / Micrometer MeterRegistry
+  · 缓存     → ConcurrentHashMap / Caffeine / Redis
+  · 请求上下文 → ThreadLocal / @RequestScope
+  · 任务状态 → 方法局部变量（首选）/ 多例 Bean（少）
+【同样要小心】static 字段 = 类级共享（同单例可变字段的坑）——常量没问题，可变 static 慎用
+```
+
+**前端类比**：单例 Bean 有状态 ≈ 模块级变量（let currentUser）；无状态 ≈ 纯函数；ThreadLocal ≈ 请求上下文。
