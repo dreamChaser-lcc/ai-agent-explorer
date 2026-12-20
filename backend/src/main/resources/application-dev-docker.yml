@@ -35,9 +35,8 @@ spring:
       ddl-auto: none
 
   flyway:
-    # 容器 backend 已执行迁移（flyway_schema_history 已记录 V1-V5），
-    # 本地 mvn 连接时 Flyway 校验"已在 V5"直接跳过——保持关闭与 dev 一致
-    enabled: false
+    # 自动执行新增迁移脚本（V1-V5 已执行会自动跳过，新增的 V6/V7 会在启动时自动建表）
+    enabled: true
 
   sql:
     init:
@@ -80,3 +79,8 @@ xxl:
 app:
   persistence:
     mode: mybatis
+  # L5 真实 Redis 缓存 + L6 真实 Kafka 事件发布（直连 Docker 中间件栈）
+  cache:
+    enabled: true
+  kafka:
+    enabled: true
