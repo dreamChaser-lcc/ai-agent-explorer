@@ -1,1 +1,2 @@
 com.aiexplorer.researchagent.infrastructure.experiment.starter.DemoGreetingAutoConfiguration
+com.aiexplorer.researchagent.infrastructure.starter.l1Tag.TagModuleAutoConfiguration

@@ -103,12 +103,16 @@ springdoc:
   default-produces-media-type: application/json
 
 management:
+  endpoint:
+    health:
+      # L7：展示 /actuator/health 的各组件明细（含自定义 tagDomain 探针；生产可改为 when-authorized）
+      show-details: always
   endpoints:
     web:
       exposure:
         # 第 5 课（2026-10-01）：暴露 env 端点，用于观察配置"来源与取值"（热更新实验观测窗）
         # ★ 生产环境不建议暴露 env（可能泄漏配置明细）——学习环境临时开放
-        include: health,info,env,metrics     # SB5：加 metrics（观察 JVM/HTTP/自定义指标）
+        include: health,info,env,metrics     # SB5/L7：暴露 health/info/metrics（观察探针/模块信息/业务指标）
 
 mybatis:
   # 递归匹配子目录（练习 XML 在 mapper/requestPipline/ 下；只写 mapper/*.xml 会扫不到子目录）
