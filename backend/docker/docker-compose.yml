@@ -172,6 +172,54 @@ services:
         condition: service_healthy
 
   # ------------------------------------------------------------
+  # Redis Insight —— Redis 官方 Web 可视化控制台（L5 缓存 / L4 锁排查）
+  #  挂在 tools profile 下，与 Adminer / Kafka UI 统一按需拉起：
+  #    docker compose --profile tools up -d
+  #  访问 http://localhost:5540（已预置连接 research-redis → redis:6379，走 compose 内网）
+  # ------------------------------------------------------------
+  redis-insight:
+    image: docker.m.daocloud.io/redis/redisinsight:latest
+    container_name: research-redis-insight
+    profiles:
+      - tools
+    ports:
+      - "5540:5540"
+    environment:
+      TZ: Asia/Shanghai
+      # 预置默认连接（首次打开直接看到 research-redis，无需手工填地址）
+      RI_REDIS_HOST: redis
+      RI_REDIS_PORT: "6379"
+      RI_REDIS_ALIAS: research-redis
+    volumes:
+      - redisinsight-data:/data
+    depends_on:
+      redis:
+        condition: service_healthy
+
+  # ------------------------------------------------------------
+  # Kafka UI —— Kafka Web 可视化控制台（L6 Topic / 分区 / 消息 / 积压 Lag / DLT 排查）
+  #  挂在 tools profile 下，与 Adminer / Redis Insight 统一按需拉起：
+  #    docker compose --profile tools up -d
+  #  访问 http://localhost:8090（已自动接入 compose 内网 kafka:9092）
+  # ------------------------------------------------------------
+  kafka-ui:
+    image: docker.m.daocloud.io/provectuslabs/kafka-ui:latest
+    container_name: research-kafka-ui
+    profiles:
+      - tools
+    ports:
+      - "8090:8080"
+    environment:
+      TZ: Asia/Shanghai
+      KAFKA_CLUSTERS_0_NAME: research-kafka
+      # 走 compose 内网监听器 PLAINTEXT://kafka:9092（与上方 kafka 注释一致）
+      KAFKA_CLUSTERS_0_BOOTSTRAPSERVERS: kafka:9092
+      DYNAMIC_CONFIG_ENABLED: "true"
+    depends_on:
+      kafka:
+        condition: service_started
+
+  # ------------------------------------------------------------
   # MySQL —— XXL-Job 调度中心的专属存储（T9）
   #  XXL-Job admin 官方只支持 MySQL（tables_xxl_job.sql），与业务 PG 分开：
   #  调度平台元数据不混入业务库；端口 3307:3306 避开宿主机可能存在的本地 MySQL
@@ -224,3 +272,4 @@ volumes:
   pg-data:
   kafka-data:
   mysql-xxl-data:
+  redisinsight-data:

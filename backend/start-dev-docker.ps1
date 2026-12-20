@@ -51,20 +51,21 @@ if ($lines) {
     Start-Sleep -Seconds 2
 }
 
-# 中间件全家桶拉起（含 XXL-Job 调度中心及其专属 MySQL）
+# 中间件全家桶拉起（含 XXL-Job 调度中心及 Adminer / Redis Insight / Kafka UI 可视化工具）
 # 注意：docker compose 的状态信息走 stderr（Docker CLI 惯例），
 # PowerShell 会把原生命令的 stderr 包装成 NativeCommandError 显示成红字，
 # 因此这里先捕获输出、只在失败时完整打印，成功时只给一行摘要。
-$composeOutput = docker compose -f "docker\docker-compose.yml" up -d nacos postgres redis kafka mysql-xxl xxl-job-admin 2>&1 | Out-String
+$composeOutput = docker compose -f "docker\docker-compose.yml" --profile tools up -d nacos postgres redis kafka mysql-xxl xxl-job-admin adminer redis-insight kafka-ui 2>&1 | Out-String
 if ($LASTEXITCODE -ne 0) {
     Write-Host $composeOutput -ForegroundColor Red
     Write-Host "✗ 中间件栈启动失败（见上方 docker 输出）" -ForegroundColor Red
     exit 1
 }
-Write-Host "      中间件栈已就绪（nacos / postgres / redis / kafka / mysql-xxl / xxl-job-admin）" -ForegroundColor Green
+Write-Host "      中间件栈已就绪（nacos / postgres / redis / kafka / mysql-xxl / xxl-job-admin / adminer / redis-insight / kafka-ui）" -ForegroundColor Green
+Write-Host "      可视化控制台：Adminer http://localhost:8081 | Redis Insight http://localhost:5540 | Kafka UI http://localhost:8090 | XXL-Job http://localhost:8082/xxl-job-admin" -ForegroundColor DarkCyan
 
 # 等待关键端口就绪（最多 30 秒；Docker 端口转发就绪有延迟属正常）
-$targetPorts = 5432, 6379, 9092, 8848, 8082
+$targetPorts = 5432, 6379, 9092, 8848, 8081, 8082, 5540, 8090
 $deadline = (Get-Date).AddSeconds(30)
 foreach ($p in $targetPorts) {
     $ready = $false
