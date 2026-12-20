@@ -78,3 +78,8 @@ npm run dev
 - `/opsx:explore` — 探索/梳理思路
 - `/opsx:sync` — 同步 delta spec 到主 spec
 - `/opsx:update` — 更新变更规划
+
+## 文档沉淀约定（命令与配置速查）
+
+- 所有基础设施/中间件的**CLI 命令参数拆解**（Linux、SSH、Docker/Compose、K8s/kubectl、Helm、Redis、Kafka、PostgreSQL、MySQL、Nginx、Arthas、Git/Maven 等）以及**核心配置文件逐行精读**（`Dockerfile`、`docker-compose.yml`、`nginx.conf`、K8s YAML 等），统一沉淀到 `docs/命令与配置速查/` 对应编号子文档，并同步登记到 `docs/命令与配置速查/00·总索引.md`。
+- 原理课程与实战复盘（`docs/实战需求/`、`docs/服务架构/` 等）通过相对链接引用速查手册，不再在长文中重复堆砌命令字典。
