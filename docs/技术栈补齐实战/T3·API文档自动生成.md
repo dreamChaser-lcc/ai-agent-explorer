@@ -1062,3 +1062,86 @@ Java 接口 + DTO（自动生成，自带 @Schema）
 终极：接口多了上「契约优先」，让文档成为源头而非副产品
 技巧：example 比 description 更有用
 ```
+
+---
+
+## 十三、OpenAPI 3 注解全景地图（到底哪些地方要加？哪些不要加？）
+
+> **核心一句话原则**：SpringDoc 只关心**“对外暴露的 HTTP 边界”**——也就是 **配置类 + Controller + 请求入参（DTO / Query / Path / Header）+ 响应出参（VO / Response / ApiError）**。内部业务层、数据库实体、Mapper 一律**不要加**！
+
+### 13.1 六个需要加的地方（对照 Swagger UI 渲染位置）
+
+| # | 要加的位置 | 放哪些注解 | 在 Swagger UI 上对应显示在哪 | 必加程度 |
+|---|---|---|---|---|
+| **1** | **全局配置类**<br>（如 `OpenApiConfiguration`） | `OpenAPI` Bean（标题/版本/`SecurityScheme`）、`GroupedOpenApi`（按模块分组） | 页面顶部大标题、右上角 **Authorize 🔒 按钮**、右上角分组下拉框（如 `l1-tag`、`a1-security`） | ⭐⭐⭐ 全局一次 |
+| **2** | **Controller 类上** | `@Tag(name, description)`<br>`@SecurityRequirement(name = "bearerAuth")`（若全类需登录） | 左侧/主区的一级折叠分组标题；所有接口右侧带小锁 🔒 | ⭐⭐⭐ 必加 |
+| **3** | **Controller 方法上** | `@Operation(summary, description)`<br>`@ApiResponses` / `@ApiResponse`<br>`@SecurityRequirement`（单接口需登录） | 单条接口的中文标题 + 展开后的详细说明 + 底部 `Responses` 状态码列表（200/201/401/403/404） | ⭐⭐⭐ 必加 |
+| **4** | **Controller 方法参数上**<br>（非 JSON Body 参数） | `@Parameter(description, example)`（给 `@PathVariable` / `@RequestParam` / `@RequestHeader`）<br>**`@Parameter(hidden = true)`**（⚠️ 专门隐藏 `@AuthenticationPrincipal` / `HttpServletRequest`） | 接口展开后的 `Parameters` 表格；加 `hidden=true` 防止 Spring Security 注入的 `principal` 变成多余输入框 | ⭐⭐⭐ 很常用 |
+| **5** | **请求 DTO & 响应 VO / Response** | 类上 & 字段上加 `@Schema(description, example)` | 请求体示例 JSON、响应体示例 JSON、页面底部 `Schemas` 数据字典（注：SpringDoc 会自动读 `@NotBlank`/`@Size` 生成必填与长度，无需重复写） | ⭐⭐⭐ 核心 |
+| **6** | **对外暴露的 Enum 枚举** | 类上加 `@Schema(description = "...")` | 枚举字段的下拉可选值说明（如 `ACTIVE` / `DISABLED`） | ⭐ 可选 |
+
+### 13.2 四个绝对不需要加的地方（新手最容易加错）
+
+| 不需要加的位置 | 原因 |
+|---|---|
+| ❌ **数据库实体 PO（Entity）**（如 `SecUserEntity`） | PO 是数据库表映射，不直接作为接口返回；加了既不生效（只要 Controller 没直接返回它）又污染持久层 |
+| ❌ **Service / Manager / MyBatis Mapper** | SpringDoc 只扫描 Controller 的路由与入参/出参类型链，内部调用完全不可见 |
+| ❌ **Filter / Interceptor / AOP 切面** | 属于请求管线基础设施，不生成 API 文档（若是必须传的自定义请求头如 `Idempotency-Key`，直接在对应 Controller 参数写 `@RequestHeader` + `@Parameter` 即可） |
+| ❌ **内部流转对象（如 `TagQuery`、Kafka Event）** | 不是 HTTP 入参/出参的内部对象，加 `@Schema` 没有任何意义 |
+
+### 13.3 高频 OpenAPI 3 注解速查表
+
+| 注解 | 包路径 | 常用属性 | 一句话记忆 |
+|---|---|---|---|
+| `@Tag` | `io.swagger.v3.oas.annotations.tags` | `name`, `description` | 给 Controller 分组起中文名 |
+| `@Operation` | `io.swagger.v3.oas.annotations` | `summary`, `description`, `deprecated` | 给单个接口写标题和用法说明 |
+| `@Parameter` | `io.swagger.v3.oas.annotations` | `description`, `example`, `required`, **`hidden`** | 描述 Path / Query / Header 参数，或**隐藏后端自动注入参数** |
+| `@Schema` | `io.swagger.v3.oas.annotations.media` | `description`, `example`, `allowableValues`, `hidden` | 描述 DTO / VO 类与字段（`example` 最实用） |
+| `@ApiResponses` / `@ApiResponse` | `io.swagger.v3.oas.annotations.responses` | `responseCode`, `description` | 列出接口可能返回的 200/201/401/403/404 业务含义 |
+| `@SecurityRequirement` | `io.swagger.v3.oas.annotations.security` | `name = "bearerAuth"` | 标记该类/方法需要带 Bearer Token（与 `OpenApiConfiguration` 里注册的名称一致） |
+| `@Hidden` | `io.swagger.v3.oas.annotations` | 无 | 彻底隐藏某个内部测试 Controller 或调试接口，不出现在文档里 |
+
+### 13.4 本项目真实完整示范（一眼看懂每一处怎么加）
+
+> 对应源码：[SecureNoteController.java](../../backend/src/main/java/com/aiexplorer/researchagent/api/controller/security/SecureNoteController.java) · [OpenApiConfiguration.java](../../backend/src/main/java/com/aiexplorer/researchagent/infrastructure/config/OpenApiConfiguration.java)
+
+```java
+// ① Controller 类：分组名 + 整类需要 Bearer Token
+@Tag(name = "A1 安全鉴权实战（RBAC & 防越权）", description = "演示 @PreAuthorize + 行级防水平越权")
+@SecurityRequirement(name = OpenApiConfiguration.BEARER_AUTH_SCHEME)
+@RestController
+@RequestMapping("/api/v1/security/notes")
+public class SecureNoteController {
+
+    // ② 接口方法：标题说明 + 状态码清单
+    @Operation(summary = "按 ID 查看机密笔记", description = "Bob 查 Alice 的笔记会触发 403 水平越权拦截")
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "查询成功"),
+            @ApiResponse(responseCode = "401", description = "未登录或令牌无效"),
+            @ApiResponse(responseCode = "403", description = "水平越权拦截（FORBIDDEN）"),
+            @ApiResponse(responseCode = "404", description = "笔记不存在")
+    })
+    @GetMapping("/{id}")
+    public SecureNoteVo getNote(
+            // ③ 后端自动注入参数：务必隐藏，否则 Swagger 会多出一个 principal 输入框！
+            @Parameter(hidden = true) @AuthenticationPrincipal AuthUserPrincipal principal,
+            // ④ 路径/查询/请求头参数：用 @Parameter 说明
+            @Parameter(description = "机密笔记 UUID") @PathVariable UUID id) {
+        return SecureNoteVo.from(secureNoteService.getNoteById(principal, id));
+    }
+
+    // ⑤ 请求 DTO & 响应 VO：类与字段用 @Schema（配合 @NotBlank/@Size 自动出必填与长度）
+    @Schema(description = "创建机密笔记请求")
+    public record CreateNoteRequest(
+            @Schema(description = "笔记标题", example = "Alice 的架构机密")
+            @NotBlank @Size(max = 200) String title,
+            @Schema(description = "笔记正文", example = "仅本人与同租户管理员可见")
+            @NotBlank @Size(max = 4000) String content) {}
+}
+```
+
+### 13.5 写接口时的 3 步记忆口诀
+
+1. **先管好边界四件套**：`Controller`（`@Tag` / `@Operation` / `@ApiResponses`）+ `非 Body 参数`（`@Parameter`）+ `Request DTO`（`@Schema`）+ `Response VO`（`@Schema`）；
+2. **内部层一概不加**：Entity / Service / Mapper / 内部 Query 统统不管；
+3. **带鉴权必查两件事**：需要登录的接口加 `@SecurityRequirement`，参数里有 `@AuthenticationPrincipal` 顺手加 `@Parameter(hidden = true)`。
