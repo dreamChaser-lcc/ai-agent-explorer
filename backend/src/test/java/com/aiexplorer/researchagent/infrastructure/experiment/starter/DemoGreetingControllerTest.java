@@ -7,6 +7,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
@@ -23,6 +24,8 @@ import org.springframework.test.web.servlet.MockMvc;
  * </pre>
  */
 @WebMvcTest(controllers = DemoGreetingController.class)
+// A1 引入 spring-boot-starter-security 后，切片测试关闭安全过滤器专注验证 DemoGreetingController
+@AutoConfigureMockMvc(addFilters = false)
 class DemoGreetingControllerTest {
 
     @Autowired

@@ -51,6 +51,11 @@
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-web</artifactId>
         </dependency>
+        <!-- A1 安全认证与鉴权（2026-12-20）：Spring Security 6 + BCrypt + @PreAuthorize RBAC 方法级鉴权 -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-security</artifactId>
+        </dependency>
         <!-- AOP 支持（场景⑤）：让 @Aspect 被 Spring 识别为"外包工"（内含 aspectjweaver + 自动配置） -->
         <dependency>
             <groupId>org.springframework.boot</groupId>
@@ -123,6 +128,12 @@
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-test</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <!-- A1 安全测试辅助（SecurityMockMvcRequestPostProcessors 等） -->
+        <dependency>
+            <groupId>org.springframework.security</groupId>
+            <artifactId>spring-security-test</artifactId>
             <scope>test</scope>
         </dependency>
         <dependency>

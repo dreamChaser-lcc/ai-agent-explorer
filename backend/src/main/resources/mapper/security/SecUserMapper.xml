@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<!-- A1 安全用户表（sec_user）的 MyBatis SQL 映射 -->
+<mapper namespace="com.aiexplorer.researchagent.infrastructure.persistence.store.mybatis.security.SecUserMapper">
+
+    <sql id="Base_Column_List">
+        id, username, password_hash, roles, permissions, tenant_id, token_version, enabled, create_time, update_time
+    </sql>
+
+    <insert id="insert">
+        INSERT INTO sec_user (
+            id, username, password_hash, roles, permissions, tenant_id, token_version, enabled, create_time, update_time
+        ) VALUES (
+            #{po.id}, #{po.username}, #{po.passwordHash}, #{po.roles}, #{po.permissions},
+            #{po.tenantId}, #{po.tokenVersion}, #{po.enabled}, #{po.createTime}, #{po.updateTime}
+        )
+    </insert>
+
+    <select id="selectById" resultType="com.aiexplorer.researchagent.infrastructure.persistence.entity.security.SecUserEntity">
+        SELECT
+            <include refid="Base_Column_List"/>
+        FROM sec_user
+        WHERE id = #{id}
+    </select>
+
+    <select id="selectByUsername" resultType="com.aiexplorer.researchagent.infrastructure.persistence.entity.security.SecUserEntity">
+        SELECT
+            <include refid="Base_Column_List"/>
+        FROM sec_user
+        WHERE username = #{username}
+    </select>
+
+    <select id="countByUsername" resultType="int">
+        SELECT COUNT(1)
+        FROM sec_user
+        WHERE username = #{username}
+    </select>
+
+    <!-- 改密并原子递增 token_version：所有已签发的旧 Access/Refresh Token 瞬间作废 -->
+    <update id="updatePasswordAndBumpTokenVersion">
+        UPDATE sec_user
+        SET
+            password_hash = #{passwordHash},
+            token_version = token_version + 1,
+            update_time   = #{updateTime}
+        WHERE id = #{id}
+    </update>
+
+</mapper>

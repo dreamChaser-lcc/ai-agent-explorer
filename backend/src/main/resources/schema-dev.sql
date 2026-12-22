@@ -239,3 +239,35 @@ CREATE TABLE IF NOT EXISTS tag_event_consumed (
 
 CREATE INDEX IF NOT EXISTS idx_tag_event_consumed_tag_id ON tag_event_consumed (tag_id);
 CREATE INDEX IF NOT EXISTS idx_tag_event_consumed_status ON tag_event_consumed (status);
+
+-- ============================================================
+-- A1 安全认证与鉴权实战（用户表 + 机密笔记表）
+-- ============================================================
+CREATE TABLE IF NOT EXISTS sec_user (
+    id            UUID PRIMARY KEY,
+    username      VARCHAR(64)  NOT NULL,
+    password_hash VARCHAR(128) NOT NULL,
+    roles         VARCHAR(256) NOT NULL,
+    permissions   VARCHAR(512) NOT NULL,
+    tenant_id     VARCHAR(64)  NOT NULL DEFAULT 't1',
+    token_version INT          NOT NULL DEFAULT 1,
+    enabled       BOOLEAN      NOT NULL DEFAULT TRUE,
+    create_time   TIMESTAMP WITH TIME ZONE NOT NULL,
+    update_time   TIMESTAMP WITH TIME ZONE NULL
+);
+
+CREATE UNIQUE INDEX IF NOT EXISTS uk_sec_user_username ON sec_user (username);
+
+CREATE TABLE IF NOT EXISTS sec_note (
+    id          UUID PRIMARY KEY,
+    owner_id    UUID         NOT NULL,
+    owner_name  VARCHAR(64)  NOT NULL,
+    tenant_id   VARCHAR(64)  NOT NULL DEFAULT 't1',
+    title       VARCHAR(200) NOT NULL,
+    content     TEXT         NOT NULL,
+    create_time TIMESTAMP WITH TIME ZONE NOT NULL,
+    update_time TIMESTAMP WITH TIME ZONE NULL
+);
+
+CREATE INDEX IF NOT EXISTS idx_sec_note_owner_id ON sec_note (owner_id);
+CREATE INDEX IF NOT EXISTS idx_sec_note_tenant_id ON sec_note (tenant_id);

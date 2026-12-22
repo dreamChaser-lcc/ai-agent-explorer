@@ -28,6 +28,7 @@ import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
 import org.springframework.boot.test.mock.mockito.MockBean;
 import org.springframework.context.annotation.Import;
@@ -42,6 +43,8 @@ import org.springframework.test.web.servlet.MockMvc;
  *   ② listTasks 从无参 List 改为分页 PageResponse（场景③ 分页改造）
  */
 @WebMvcTest(controllers = ResearchTaskController.class)
+// A1 引入 spring-boot-starter-security 后，切片测试关闭安全过滤器专注验证任务 Controller 契约
+@AutoConfigureMockMvc(addFilters = false)
 @Import(ApiExceptionHandler.class)
 class ResearchTaskControllerTest {
 

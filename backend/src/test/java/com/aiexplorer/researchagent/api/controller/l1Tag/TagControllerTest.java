@@ -9,6 +9,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
@@ -32,6 +33,8 @@ import com.aiexplorer.researchagent.shared.exception.TagNameDuplicateException;
  * </ul>
  */
 @WebMvcTest(controllers = TagController.class)
+// A1 引入 spring-boot-starter-security 后，切片测试默认会加载安全过滤器导致 401/403，此处关闭过滤器专注测 Controller 切片
+@AutoConfigureMockMvc(addFilters = false)
 class TagControllerTest {
 
     @Autowired

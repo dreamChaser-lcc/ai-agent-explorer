@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<!-- A1 机密笔记表（sec_note）的 MyBatis SQL 映射 -->
+<mapper namespace="com.aiexplorer.researchagent.infrastructure.persistence.store.mybatis.security.SecNoteMapper">
+
+    <sql id="Base_Column_List">
+        id, owner_id, owner_name, tenant_id, title, content, create_time, update_time
+    </sql>
+
+    <insert id="insert">
+        INSERT INTO sec_note (
+            id, owner_id, owner_name, tenant_id, title, content, create_time, update_time
+        ) VALUES (
+            #{po.id}, #{po.ownerId}, #{po.ownerName}, #{po.tenantId},
+            #{po.title}, #{po.content}, #{po.createTime}, #{po.updateTime}
+        )
+    </insert>
+
+    <select id="selectById" resultType="com.aiexplorer.researchagent.infrastructure.persistence.entity.security.SecNoteEntity">
+        SELECT
+            <include refid="Base_Column_List"/>
+        FROM sec_note
+        WHERE id = #{id}
+    </select>
+
+    <!-- 列表页强制拼接 owner_id 与 tenant_id，从 SQL 源头杜绝水平越权与跨租户泄露 -->
+    <select id="selectByOwnerAndTenant" resultType="com.aiexplorer.researchagent.infrastructure.persistence.entity.security.SecNoteEntity">
+        SELECT
+            <include refid="Base_Column_List"/>
+        FROM sec_note
+        WHERE owner_id = #{ownerId}
+          AND tenant_id = #{tenantId}
+        ORDER BY create_time DESC
+    </select>
+
+    <!-- 管理员审计列表：严格限定在当前租户内 -->
+    <select id="selectByTenant" resultType="com.aiexplorer.researchagent.infrastructure.persistence.entity.security.SecNoteEntity">
+        SELECT
+            <include refid="Base_Column_List"/>
+        FROM sec_note
+        WHERE tenant_id = #{tenantId}
+        ORDER BY create_time DESC
+    </select>
+
+    <delete id="deleteById">
+        DELETE FROM sec_note
+        WHERE id = #{id}
+    </delete>
+
+</mapper>

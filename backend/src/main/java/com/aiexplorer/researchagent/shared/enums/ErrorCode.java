@@ -84,6 +84,23 @@ public enum ErrorCode {
     /** 标签已绑定到该任务（L3 多对多重复打标签）。 */
     TAG_ALREADY_BOUND("TAG_ALREADY_BOUND", "标签已绑定到该任务", HttpStatus.CONFLICT),
 
+    /* ---------- 安全认证与鉴权（A1 高级后端进阶） ---------- */
+
+    /** 未登录或 Access Token 缺失/失效（HTTP 401）。 */
+    UNAUTHORIZED("UNAUTHORIZED", "未登录或令牌已失效，请重新登录", HttpStatus.UNAUTHORIZED),
+
+    /** 用户名或密码错误（HTTP 401，故意不区分"用户不存在"和"密码错误"以防账号枚举攻击）。 */
+    INVALID_CREDENTIALS("INVALID_CREDENTIALS", "用户名或密码错误", HttpStatus.UNAUTHORIZED),
+
+    /** 令牌非法、签名被篡改、已过期或已被主动吊销（HTTP 401）。 */
+    TOKEN_INVALID("TOKEN_INVALID", "令牌无效或已过期", HttpStatus.UNAUTHORIZED),
+
+    /** 已登录但权限不足，或试图水平越权访问他人资源（HTTP 403）。 */
+    FORBIDDEN("FORBIDDEN", "无权访问该资源", HttpStatus.FORBIDDEN),
+
+    /** 机密笔记不存在（A1 安全演示域，HTTP 404）。 */
+    NOTE_NOT_FOUND("NOTE_NOT_FOUND", "笔记不存在", HttpStatus.NOT_FOUND),
+
     /** 未预期异常（兜底 500）。 */
     INTERNAL_ERROR("INTERNAL_ERROR", "服务器内部错误", HttpStatus.INTERNAL_SERVER_ERROR);
 
