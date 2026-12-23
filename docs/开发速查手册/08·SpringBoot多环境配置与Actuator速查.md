@@ -1,7 +1,7 @@
 # 08 · Spring Boot 多环境配置矩阵 + JVM / Actuator 速查
 
 > **定位**：理清本项目 **10 份 `application-*.yml` Profile 配置矩阵** 与 **5 个启动脚本** 各自干什么、Spring Boot 配置覆盖优先级、JVM 高频启动参数（`-X` / `-XX` / `-D`），以及 Actuator 排障 `curl` 命令速查。
-> **返回总览**：[00 · 命令与配置速查总索引](./00·总索引.md) ｜ **关联课程**：[SpringBoot配置读取方式全解](../服务架构/SpringBoot配置读取方式全解.md) / [L7·可观测](../实战需求/L7·可观测.md) / [SB5·Actuator与Micrometer可观测性](../SpringBoot实战/SB5·Actuator与Micrometer可观测性.md)
+> **返回总览**：[00 · 开发速查手册总索引](./00·总索引.md) ｜ **关联课程**：[SpringBoot配置读取方式全解](../服务架构/SpringBoot配置读取方式全解.md) / [L7·可观测](../实战需求/L7·可观测.md) / [SB5·Actuator与Micrometer可观测性](../SpringBoot实战/SB5·Actuator与Micrometer可观测性.md)
 
 ---
 

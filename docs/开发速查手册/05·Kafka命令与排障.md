@@ -1,7 +1,7 @@
 # 05 · Kafka 命令与排障速查
 
 > **定位**：Kafka CLI（`kafka-topics.sh` / `kafka-console-producer.sh` / `kafka-console-consumer.sh` / `kafka-consumer-groups.sh`）高频参数逐个拆解，全部基于本项目 `research-kafka`（`apache/kafka:3.9.0` KRaft 单节点）可直接复制执行。
-> **返回总览**：[00 · 命令与配置速查总索引](./00·总索引.md) ｜ **关联课程**：[L6·事件与MQ](../实战需求/L6·事件与MQ.md) / [MQ消息队列实战](../MQ消息队列实战/00·课程总纲.md)
+> **返回总览**：[00 · 开发速查手册总索引](./00·总索引.md) ｜ **关联课程**：[L6·事件与MQ](../实战需求/L6·事件与MQ.md) / [MQ消息队列实战](../MQ消息队列实战/00·课程总纲.md)
 
 ---
 

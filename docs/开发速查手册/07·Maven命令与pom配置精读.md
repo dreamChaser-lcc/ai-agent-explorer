@@ -1,7 +1,7 @@
 # 07 · Maven 命令与 `pom.xml` / `settings.xml` 精读
 
 > **定位**：Java 项目构建与依赖管理工具 **Maven** 的高频命令参数拆解（含 Windows PowerShell 避坑）、本项目真实 `pom.xml` / `micro-lab` 父子多模块 POM / 阿里云镜像 `maven-settings.xml` 逐段精读。
-> **返回总览**：[00 · 命令与配置速查总索引](./00·总索引.md) ｜ **关联文件**：[backend/pom.xml](../../backend/pom.xml) / [micro-lab/pom.xml](../../micro-lab/pom.xml) / [maven-settings.xml](../../backend/docker/maven-settings.xml)
+> **返回总览**：[00 · 开发速查手册总索引](./00·总索引.md) ｜ **关联文件**：[backend/pom.xml](../../backend/pom.xml) / [micro-lab/pom.xml](../../micro-lab/pom.xml) / [maven-settings.xml](../../backend/docker/maven-settings.xml)
 
 ---
 
