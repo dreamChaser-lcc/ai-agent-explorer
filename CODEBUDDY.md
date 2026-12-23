@@ -79,7 +79,8 @@ npm run dev
 - `/opsx:sync` — 同步 delta spec 到主 spec
 - `/opsx:update` — 更新变更规划
 
-## 文档沉淀约定（命令与配置速查）
+## 文档规范与速查沉淀约定（多 Agent 统一）
 
-- 所有基础设施/中间件的**CLI 命令参数拆解**（Linux、SSH、Docker/Compose、K8s/kubectl、Helm、Redis、Kafka、PostgreSQL、MySQL、Nginx、Arthas、Git/Maven 等）以及**核心配置文件逐行精读**（`Dockerfile`、`docker-compose.yml`、`nginx.conf`、K8s YAML 等），统一沉淀到 `docs/命令与配置速查/` 对应编号子文档，并同步登记到 `docs/命令与配置速查/00·总索引.md`。
-- 原理课程与实战复盘（`docs/实战需求/`、`docs/服务架构/` 等）通过相对链接引用速查手册，不再在长文中重复堆砌命令字典。
+- **项目级文档写作规范 Skill**：`.agents/skills/project-docs-standard/SKILL.md`（已同步至 `.codebuddy/skills/project-docs-standard/SKILL.md` 与 `.trae/skills/project-docs-standard/SKILL.md`）。凡在 `docs/` 下新建、补充或重构文档，均须先读取并遵循该 Skill；若更新文档规范，只改 `.agents/skills/` 主源、更新版本号与 Changelog，再执行 `.\scripts\sync-agent-skills.ps1` 同步多端。
+- **统一开发速查中心**：所有基础设施/中间件的 **CLI 命令参数拆解**、**核心配置文件逐行精读**、**Java/Spring 生态注解大全（参数+示例）** 以及高频报错与通用 API 速查，统一沉淀到 `docs/开发速查手册/` 对应编号分册，并同步登记到 `docs/开发速查手册/00·总索引.md`。
+- **教程与参考分离**：原理课程与实战复盘（`docs/高级后端进阶/`、`docs/实战需求/`、`docs/服务架构/` 等）通过相对链接引用 `docs/开发速查手册/`，不再在长文中重复堆砌命令或注解字典。
