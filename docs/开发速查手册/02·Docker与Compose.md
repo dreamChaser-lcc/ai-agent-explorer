@@ -320,7 +320,7 @@ if (-not (docker version --format "{{.Server.Version}}" 2>$null)) {
 }
 ```
 
-- `docker version --format "{{.Server.Version}}"`：只询问 Docker 服务端版本号。如果 Docker Desktop 没启动，服务端连不上，这行返回空；
+- <code v-pre>docker version --format "{{.Server.Version}}"</code>：只询问 Docker 服务端版本号。如果 Docker Desktop 没启动，服务端连不上，这行返回空；
 - `2>$null`：把连接失败时的报错 stderr 丢进黑洞（不刷红字），由后面的友好中文提示接管；
 - `$PSScriptRoot`：PowerShell 内置变量，永远等于**当前 `.ps1` 文件所在的目录**（即 `backend/`）。
 

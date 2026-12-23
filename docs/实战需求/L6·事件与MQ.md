@@ -855,7 +855,7 @@ Kafka 日志：06:08 应用停止（3 个组 LeaveGroup）→ 06:09 重启（3 �
 
 ### 定位：`[L6-Kafka]` 搜不到 → `@ConditionalOnBean` 评估顺序坑（2026-12-19 修复）
 
-> **★ 更正（最终结论）**：本次真正根因是**幂等重放**（`Idempotency-Key: {{idempotencyKey}}` 占位符未解析 → 第一次后全部重放，业务没执行 → 无任何 `[L6-]` 日志，见文末「最终定位」节）。
+> **★ 更正（最终结论）**：本次真正根因是**幂等重放**（<code v-pre>Idempotency-Key: {{idempotencyKey}}</code> 占位符未解析 → 第一次后全部重放，业务没执行 → 无任何 `[L6-]` 日志，见文末「最终定位」节）。
 > `@ConditionalOnBean` 是排查过程中**顺带发现并修掉的潜在坑**（不是本次根因），修复保留（更稳妥）。
 
 ```text
@@ -952,4 +952,4 @@ Invoke-RestMethod -Method Post -Uri "http://localhost:8080/api/tags" `
 
 **成功标志**：`[L6-Publish]` → `[L6-Bridge]` → `[L6-Kafka]` → `[L6-Consumer]` 依次出现 + 终端 A 看到 JSON。
 
-**排查技巧**：看 SQL 日志里的 `idem_key` 是不是字面量（`{{...}}`）——一眼发现占位符未解析。
+**排查技巧**：看 SQL 日志里的 `idem_key` 是不是字面量（<code v-pre>{{...}}</code>）——一眼发现占位符未解析。
