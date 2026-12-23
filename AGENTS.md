@@ -21,3 +21,4 @@
   .\scripts\sync-agent-skills.ps1
   ```
   以同步至 `.codebuddy/skills/` 与 `.trae/skills/`（可用 `-Check` 校验三端一致性）。
+- **规则进化与问答沉淀提醒**：每当用户提出新的文档编写规则或风格偏好时，Agent 须**主动确认**是否沉淀升级至 `project-docs-standard` Skill；对有价值的原理/排障追问，解答后主动确认是否详细记录到对应文档末尾的「常见疑问与问答记录（Q&A）」章节。
