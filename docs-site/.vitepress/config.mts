@@ -1,5 +1,6 @@
 import { fileURLToPath } from 'node:url'
 import { defineConfig } from 'vitepress'
+import { withMermaid } from 'vitepress-plugin-mermaid'
 import { buildDocumentSidebar } from './docs-catalog.mts'
 
 /**
@@ -49,7 +50,8 @@ function tokenizeChineseSearchText(rawText: string): string[] {
   return searchTokens
 }
 
-export default defineConfig({
+export default withMermaid(
+  defineConfig({
   // 内容源指向仓库根目录的 docs/，本目录只放站点工程与配置
   srcDir: '../docs',
   // 构建产物固定输出到本项目的 dist/，避免写回 docs/
@@ -131,4 +133,5 @@ export default defineConfig({
       { icon: 'github', link: 'https://github.com/dreamChaser-lcc/ai-agent-explorer' }
     ]
   }
-})
+  })
+)
