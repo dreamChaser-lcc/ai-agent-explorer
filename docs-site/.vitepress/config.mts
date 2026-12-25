@@ -67,6 +67,13 @@ export default withMermaid(
   markdown: {
     theme: { light: 'github-light', dark: 'github-dark' }
   },
+  mermaid: {
+    flowchart: {
+      padding: 16,
+      nodeSpacing: 45,
+      rankSpacing: 55
+    }
+  },
   vite: {
     resolve: {
       alias: {

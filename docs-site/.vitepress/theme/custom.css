@@ -128,3 +128,28 @@
     display: none !important;
   }
 }
+
+/* ---------- Mermaid 流程图：隔离 .vp-doc p 的 margin 与大行高，彻底修复节点文字被 foreignObject 裁剪 ---------- */
+.vp-doc .mermaid {
+  margin: 20px 0;
+  text-align: center;
+  overflow-x: auto;
+}
+
+.vp-doc .mermaid svg {
+  max-width: 100%;
+  height: auto;
+}
+
+.vp-doc .mermaid p,
+.vp-doc .mermaid .nodeLabel,
+.vp-doc .mermaid .edgeLabel p {
+  margin: 0 !important;
+  padding: 0;
+  line-height: 1.45 !important;
+  font-size: 14px;
+}
+
+.vp-doc .mermaid foreignObject {
+  overflow: visible;
+}
