@@ -327,7 +327,7 @@ java "-Dstdout.encoding=UTF-8" JvmTroubleshootLab classloader
 | `at app//JvmTroubleshootLab.hotLoopCompute(...java:140)` | **调用栈最顶部（正在执行的那一行代码）** | 从上往下找**第一行你自己项目的包名/类名**，括号里的 `:140` 就是精准源码行号！ |
 
 **破案解读**：
-- 对比所有其他 `0.0%` 休眠线程，`order-calc-worker` 持续处于 `RUNNABLE` 且占满单核时间片，堆栈直指 **[JvmTroubleshootLab.java 第 140 行](../../example-java/JvmTroubleshootLab.java#L134-L146)** 的无休眠 SHA-256 死循环；
+- 对比所有其他 `0.0%` 休眠线程，`order-calc-worker` 持续处于 `RUNNABLE` 且占满单核时间片，堆栈直指 **[JvmTroubleshootLab.java 第 140 行](../../example-java/JvmTroubleshootLab.java#L134-L146)** · [网页版](https://github.com/dreamChaser-lcc/ai-agent-explorer/blob/main/example-java/JvmTroubleshootLab.java#L134-L146) 的无休眠 SHA-256 死循环；
 - 若线上容器没装 Arthas，Linux 下等价原生 4 步法：`top -Hp <pid>` 找到最忙线程 `TID` → `printf "%x\n" <TID>` 转 16 进制 → `jstack <pid> | grep -A 30 0x<hex>`（详见 [13 号速查手册](../开发速查手册/13·Arthas与JVM诊断命令速查.md#jvm-7)）。
 
 ---
