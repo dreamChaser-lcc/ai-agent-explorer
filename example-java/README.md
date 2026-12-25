@@ -12,6 +12,7 @@
 | `BPlusTreeLab.java` | B+ 树 2-3 教学版（08 课） | 被 `TreeLab` 调用 |
 | `NaiveBstLab.java` | 朴素 BST（退化对照组） | 被 `TreeLab` 调用 |
 | `TreeLab.java` | **三树 + 查询性能基准** | `java TreeLab` |
+| `JvmTroubleshootLab.java` | **A2 · JVM 调优与 Arthas 故障靶场**（类加载器 / CPU100 / 死锁 / 泄漏 / OOM / 慢方法 / G1 vs ZGC） | `java JvmTroubleshootLab <mode>` |
 
 ## 编译运行
 
@@ -26,6 +27,7 @@ java TreeLab                       # B 树 / B+ 树演示 + 4 结构性能对比
 java RedBlackLab                   # 红黑树插 1~7 + 五规则自检
 java ExampleJavaGrammar            # Stream 四幕
 java JvmLab                        # JVM 体检（OOM 现场演示慎跑）
+java "-Dstdout.encoding=UTF-8" JvmTroubleshootLab classloader # A2 靶场（支持 classloader/cpu100/deadlock/leak/oom/slow/gc-bench）
 ```
 
 > 控制台中文乱码时：先 `chcp 65001`，或加 `-Dfile.encoding=UTF-8`。
@@ -36,6 +38,7 @@ java JvmLab                        # JVM 体检（OOM 现场演示慎跑）
 |---|---|
 | 红黑树 / B 树 / B+ 树 / 基准 | `docs/数据结构实战/06·平衡树`、`08·B树与B+树` |
 | Stream / 枚举 / 注解 / 线程池 / 语法 / JVM | `docs/Java基础实战/J1–J9` |
+| JVM 调优与 Arthas 四大线上故障实战 | `docs/高级后端进阶/A2·JVM深度调优与Arthas线上故障实战.md`、`docs/开发速查手册/13·Arthas与JVM诊断命令速查.md` |
 
 ## 约定
 
