@@ -74,9 +74,34 @@ flowchart TD
 <a id="a2-2-1"></a>
 ### 2.1 类加载机制与“打破双亲委派”三大经典场景
 
-#### 1）前端类比：模块向上查找 + 底座防篡改
-把 **双亲委派模型（Parents Delegation Model）** 类比为微前端沙箱（如 qiankun）共享底座库：
-当子应用加载一个类（比如 `java.lang.String`）时，**自己绝不抢先加载，而是先层层甩锅给父加载器（Parent）**；只有所有父加载器都找不到时，才轮到自己去本地 classpath 加载。
+#### 1）大白话搞懂“双亲委派”（含 2 个常见误区校准）
+
+**先破除名字的误解——为什么叫“双亲”？其实是历史翻译的锅**：
+- 英文原名是 **`Parents Delegation Model`**，早期中文技术资料把复数 `Parents` 意译成了“双亲”，沿用至今（面试和文档都这么叫）。
+- 它的真实结构**不是“有两个亲爹”的二叉树，而是一条单线父子链**：每个类加载器内部只有一个 `parent` 引用（对象组合关系，不是 Java 的 `extends` 继承），一路单线指向上级，直到最顶端的 `Bootstrap`。
+
+**一句话走一遍完整加载流程（以加载 `com.example.OrderService` 为例）**：
+1. **先查缓存，没找到就层层向上问**：当前加载器先看自己缓存里有没有加载过；没有就不自己动手，直接甩给 `parent`（`App → Platform → Bootstrap`）。
+2. **问到顶层，有就直接用，没有就逐层退回**：如果最顶层（`Bootstrap`）能加载就直接返回；顶层在自己的路径里找不到，就退回给下一级自己找。
+3. **谁先在自己路径找到谁加载并缓存**：哪一级在自己的搜索路径里找到了对应的 `.class` / JAR，就由它完成加载并写入缓存；如果所有层级都找不到，抛出 `ClassNotFoundException`。
+
+```mermaid
+flowchart LR
+    REQ["要加载 com.example.OrderService"] --> C1["1. App 先查自己缓存\n命中直接返回; 未命中则向上委派"]
+    C1 -->|"① 向上问 parent"| C2["2. Platform 查缓存\n未命中继续向上委派"]
+    C2 -->|"② 向上问 parent"| C3["3. Bootstrap 查 JDK 核心库\n(java.lang.* 等)"]
+    C3 -->|"找到核心类"| OK1["直接加载并返回 Class"]
+    C3 -->|"③ 顶层找不到, 退回"| R2["Platform 查平台扩展模块\n(java.sql.* 等)"]
+    R2 -->|"④ 还是找不到, 再退回"| R1["App 查业务 classpath / Maven Jar"]
+    R1 -->|"⑤ 找到了!"| OK2["由 App 读取字节码完成加载并缓存"]
+    R1 -->|"全都没找到"| ERR["抛出 ClassNotFoundException"]
+```
+
+**校准 2 个新手最容易想偏的细节**：
+- **不是“自己凭空定义类逻辑”**：常说的“父级找不到就自己加载”，指的是**在当前加载器自己负责的搜索路径（目录/JAR）里找 `.class` 字节码并加载**，而不是凭空生成新类。
+- **中途命中缓存直接复用**：委派链上只要某一级加载器之前已经加载过这个类，就会直接从缓存返回同一个 `Class` 对象，绝不重复加载。
+
+**四层类加载器层级总览（类比微前端沙箱共享底座库）**：
 
 ```text
 [Custom ClassLoader]         ← Spring Boot LaunchedClassLoader / Tomcat WebappClassLoader / ArthasClassloader
@@ -92,7 +117,7 @@ flowchart TD
 ```
 
 **双亲委派的两个核心价值**：
-1. **避免类重复加载**：父加载器加载过，子加载器直接复用，保证同一个类在 JVM 里只有一份 `Class` 对象；
+1. **避免类重复加载**：父加载器加载过，子加载器直接复用缓存，保证同一个类在 JVM 里只有一份 `Class` 对象；
 2. **沙箱安全防篡改**：哪怕恶意代码自己写了一个 `java.lang.String`，委派链也会一路交给 Bootstrap，最终永远加载 JDK 官方正版 `String`。
 
 #### 2）面试必问：为什么 Tomcat / JDBC SPI / Spring Boot 要“打破双亲委派”？
