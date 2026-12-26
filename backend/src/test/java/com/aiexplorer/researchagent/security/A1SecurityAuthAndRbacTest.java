@@ -76,9 +76,10 @@ class A1SecurityAuthAndRbacTest {
         String accessToken = aliceTokens.get("accessToken").asText();
         String refreshToken = aliceTokens.get("refreshToken").asText();
 
-        // 1. 篡改签名最后一个字符 → 验签失败 401
-        String tampered = accessToken.substring(0, accessToken.length() - 1)
-                + (accessToken.endsWith("A") ? "B" : "A");
+        // 1. 篡改签名倒数第 2 个字符（避开 Base64URL 尾字符 2-bit padding 偶发等价）→ 验签失败 401
+        int flipPos = accessToken.length() - 2;
+        char replacement = accessToken.charAt(flipPos) == 'A' ? 'B' : 'A';
+        String tampered = accessToken.substring(0, flipPos) + replacement + accessToken.substring(flipPos + 1);
         mockMvc.perform(get("/api/v1/auth/me")
                         .header("Authorization", "Bearer " + tampered))
                 .andExpect(status().isUnauthorized())
