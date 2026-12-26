@@ -1,7 +1,7 @@
 # 04 · Redis 命令与排障速查
 
 > **定位**：`redis-cli` 日常键值查询、TTL/过期控制、安全扫描、大 Key / 慢日志 / 连接排查，以及本项目 Docker 与 Windows 双开 6379 排障速查。
-> **返回总览**：[00 · 开发速查手册总索引](./00·总索引.md) ｜ **关联课程**：[L5·缓存](../实战需求/L5·缓存.md) / [Redis 08·Spring实战整合](../Redis实战/08·Spring实战整合.md)
+> **返回总览**：[00 · 开发速查手册总索引](./00·总索引.md) ｜ **关联课程**：[L5·缓存](../实战需求/L5·缓存.md) / [A5·高并发系统设计与RPC底层](../高级后端进阶/A5·高并发系统设计与RPC底层.md) / [Redis 08·Spring实战整合](../Redis实战/08·Spring实战整合.md)
 
 ---
 
@@ -13,6 +13,7 @@
 - [四、TTL、过期时间与清理](#redis-4)
 - [五、服务端排查与性能诊断（CLIENT / INFO / SLOWLOG / 大 Key）](#redis-5)
 - [六、Windows 6379 端口冲突快速判断](#redis-6)
+- [七、Lua 原子脚本与 Pub/Sub 多级缓存广播（高并发实战）](#redis-7)
 
 ---
 
@@ -161,3 +162,35 @@ Get-Process -Id <PID> | Select-Object Id, ProcessName, Path
 Stop-Service Redis
 Set-Service Redis -StartupType Manual
 ```
+
+---
+
+<a id="redis-7"></a>
+## 七、Lua 原子脚本与 Pub/Sub 多级缓存广播（高并发实战）
+
+> 适用场景：秒杀扣库存 + 一人一单防超卖、限流计数、Caffeine + Redis 多级缓存跨节点失效通知（详见 [A5·高并发系统设计与RPC底层](../高级后端进阶/A5·高并发系统设计与RPC底层.md#a5-4-2) ｜ Lua 完整语法与脚本模板见 [14·Lua语法与Redis脚本速查](./14·Lua语法与Redis脚本速查.md)）。
+
+| 命令 | 参数格式 | 作用与简明示例 | 适用/注意 |
+|---|---|---|---|
+| `EVAL` | `EVAL "<lua>" numkeys key... arg...` | 直接上传并原子执行 Lua 脚本 | 调试方便；高频调用反复传脚本费带宽 |
+| `SCRIPT LOAD` | `SCRIPT LOAD "<lua>"` | 将 Lua 脚本缓存在服务端并返回 40 位 `SHA1` | 配合 `EVALSHA` 使用（生产标准写法） |
+| `EVALSHA` | `EVALSHA <sha1> numkeys key... arg...` | 通过 `SHA1` 执行已缓存的 Lua 脚本 | 若遇 `NOSCRIPT` 错误自动降级 `EVAL` 重新加载 |
+| `SCRIPT EXISTS` | `SCRIPT EXISTS <sha1>` | 检查脚本是否已缓存在服务端（`1`=存在） | 排查 `NOSCRIPT` 时使用 |
+| `SUBSCRIBE` | `SUBSCRIBE <channel>` | 阻塞订阅频道，实时接收失效广播消息 | 客户端重连期间可能漏消息，需配本地缓存短 TTL 兜底 |
+| `PUBLISH` | `PUBLISH <channel> "<msg>"` | 向频道发布广播，返回当前收到的订阅者数量 | 返回 `0` 代表无在线订阅者 |
+| `PUBSUB CHANNELS` | `PUBSUB CHANNELS [pattern]` | 查看当前活跃的订阅频道列表 | 线上排查多级缓存广播是否连上 |
+
+```bash
+# 1. 注册并执行秒杀 Lua 原子脚本（numkeys=2 表示前 2 个参数是 KEYS，第 3 个是 ARGV）
+docker exec research-redis redis-cli SCRIPT LOAD "if redis.call('SISMEMBER',KEYS[2],ARGV[1])==1 then return -1 end; local s=tonumber(redis.call('GET',KEYS[1]) or '0'); if s<=0 then return 0 end; redis.call('DECR',KEYS[1]); redis.call('SADD',KEYS[2],ARGV[1]); return 1"
+docker exec research-redis redis-cli EVALSHA <上面返回的SHA1> 2 a5:seckill:stock:sku1 a5:seckill:bought:sku1 user-A
+
+# 2. 多级缓存失效广播（窗口 A 订阅，窗口 B 发布）
+docker exec -it research-redis redis-cli SUBSCRIBE a5:cache:evict
+docker exec research-redis redis-cli PUBLISH a5:cache:evict "product:sku1"
+```
+
+> ⚠️ **线上高危红线**：
+> 1. Redis Cluster 集群模式下，Lua 访问多个 Key 必须使用相同的 `{hashTag}`（如 `stock:{sku1}` 与 `bought:{sku1}`），否则直接报 `CROSSSLOT` 错误；
+> 2. Lua 在 Redis 主线程独占执行，**严禁在脚本里写耗时循环或大集合全扫**，防止卡死整个 Redis 实例；
+> 3. **严禁在线上随意执行 `SCRIPT FLUSH`**，会导致全网正在跑 `EVALSHA` 的客户端瞬间批量报 `NOSCRIPT`。
