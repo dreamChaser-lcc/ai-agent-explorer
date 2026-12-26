@@ -84,3 +84,8 @@ app:
     enabled: true
   kafka:
     enabled: true
+  # A6 Elasticsearch 深度搜索与 Kafka 双写同步（默认关闭，启动 search profile 后设 APP_SEARCH_ENABLED=true 激活）
+  search:
+    enabled: ${APP_SEARCH_ENABLED:false}
+    base-url: ${ES_BASE_URL:http://localhost:9200}
+    tag-index: research_tags

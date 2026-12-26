@@ -268,8 +268,59 @@ services:
       mysql-xxl:
         condition: service_healthy
 
+  # ------------------------------------------------------------
+  # Elasticsearch 8.x 单节点（A6：深度搜索与 PG -> Outbox -> Kafka -> ES 双写同步）
+  #  挂在 search profile 下：默认 up 不启动、零内存占用；需要时按需拉起：
+  #    docker compose --profile search up -d elasticsearch
+  #  访问 http://localhost:9200（⚠️ 仅本地学习关闭 xpack.security，生产务必开启认证与 TLS）
+  # ------------------------------------------------------------
+  elasticsearch:
+    image: docker.m.daocloud.io/library/elasticsearch:8.15.3
+    container_name: research-elasticsearch
+    profiles:
+      - search
+    ports:
+      - "9200:9200"
+      - "9300:9300"
+    environment:
+      discovery.type: single-node
+      xpack.security.enabled: "false"
+      xpack.security.http.ssl.enabled: "false"
+      ES_JAVA_OPTS: "-Xms512m -Xmx512m"
+      TZ: Asia/Shanghai
+    volumes:
+      - es-data:/usr/share/elasticsearch/data
+    healthcheck:
+      test: ["CMD-SHELL", "curl -sf http://localhost:9200/_cluster/health >/dev/null || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 18
+      start_period: 25s
+
+  # ------------------------------------------------------------
+  # Kibana 8.x —— Elasticsearch Web Dev Tools 与索引管理控制台（A6 可选）
+  #  与 elasticsearch 共挂 search profile；若只需 ES 省内存可单起 elasticsearch，
+  #  需要图形化 Dev Tools 时执行：docker compose --profile search up -d kibana
+  #  访问 http://localhost:5601
+  # ------------------------------------------------------------
+  kibana:
+    image: docker.m.daocloud.io/library/kibana:8.15.3
+    container_name: research-kibana
+    profiles:
+      - search
+    ports:
+      - "5601:5601"
+    environment:
+      ELASTICSEARCH_HOSTS: '["http://elasticsearch:9200"]'
+      I18N_LOCALE: zh-CN
+      TZ: Asia/Shanghai
+    depends_on:
+      elasticsearch:
+        condition: service_healthy
+
 volumes:
   pg-data:
   kafka-data:
   mysql-xxl-data:
   redisinsight-data:
+  es-data:
