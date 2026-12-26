@@ -14,6 +14,7 @@
 | `TreeLab.java` | **三树 + 查询性能基准** | `java TreeLab` |
 | `JvmTroubleshootLab.java` | **A2 · JVM 调优与 Arthas 故障靶场**（类加载器 / CPU100 / 死锁 / 泄漏 / OOM / 慢方法 / G1 vs ZGC） | `java JvmTroubleshootLab <mode>` |
 | `JucDeepDiveLab.java` | **A3 · JUC 并发底层实验台**（JMM 可见性与重排 / CAS ABA / 手写 AQS 锁 / CHM 陷阱 / ThreadLocal 串数据 / CompletableFuture） | `java JucDeepDiveLab all` |
+| `HighConcurrencyRpcLab.java` | **A5 · 高并发与 RPC 底层实验台**（秒杀超卖 vs Lua 原子预扣 / 64-bit 雪花算法与时钟回拨 / 分库分表基因法 / 手写 Mini-RPC 二进制帧协议） | `java HighConcurrencyRpcLab all` |
 
 ## 编译运行
 
@@ -30,6 +31,7 @@ java ExampleJavaGrammar            # Stream 四幕
 java JvmLab                        # JVM 体检（OOM 现场演示慎跑）
 java "-Dstdout.encoding=UTF-8" JvmTroubleshootLab classloader # A2 靶场（支持 classloader/cpu100/deadlock/leak/oom/slow/gc-bench）
 java JucDeepDiveLab all                                       # A3 并发实验台（支持 jmm/cas-aba/aqs/chm/threadlocal/cf/all）
+java HighConcurrencyRpcLab all                                # A5 高并发与 RPC 实验台（支持 seckill/snowflake/sharding/mini-rpc/all）
 ```
 
 > 控制台中文乱码时：先 `chcp 65001`，或加 `-Dfile.encoding=UTF-8`。
@@ -42,6 +44,7 @@ java JucDeepDiveLab all                                       # A3 并发实验�
 | Stream / 枚举 / 注解 / 线程池 / 语法 / JVM | `docs/Java基础实战/J1–J9` |
 | JVM 调优与 Arthas 四大线上故障实战 | `docs/高级后端进阶/A2·JVM深度调优与Arthas线上故障实战.md`、`docs/开发速查手册/13·Arthas与JVM诊断命令速查.md` |
 | JUC 并发底层原理深挖（JMM / AQS / 锁升级 / ThreadLocal / CF） | `docs/高级后端进阶/A3·JUC并发底层原理深挖.md` |
+| 高并发系统设计与 RPC 底层（秒杀 / 多级缓存 / Snowflake / 分库分表 / Mini-RPC） | `docs/高级后端进阶/A5·高并发系统设计与RPC底层.md`、`docs/开发速查手册/04·Redis命令与排障.md` |
 
 ## 约定
 
