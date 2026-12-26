@@ -1,0 +1,100 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<!-- A4 本地消息表（outbox_event）的 MyBatis SQL 映射 -->
+<mapper namespace="com.aiexplorer.researchagent.infrastructure.persistence.store.mybatis.outbox.OutboxEventMapper">
+
+    <sql id="Base_Column_List">
+        id, event_id, aggregate_type, aggregate_id, event_type, topic, payload,
+        status, retry_count, max_retries, next_retry_at, last_error, created_at, sent_at, updated_at
+    </sql>
+
+    <insert id="insert">
+        INSERT INTO outbox_event (
+            id, event_id, aggregate_type, aggregate_id, event_type, topic, payload,
+            status, retry_count, max_retries, next_retry_at, last_error, created_at, sent_at, updated_at
+        ) VALUES (
+            #{po.id}, #{po.eventId}, #{po.aggregateType}, #{po.aggregateId}, #{po.eventType},
+            #{po.topic}, #{po.payload}, #{po.status}, #{po.retryCount}, #{po.maxRetries},
+            #{po.nextRetryAt}, #{po.lastError}, #{po.createdAt}, #{po.sentAt}, #{po.updatedAt}
+        )
+    </insert>
+
+    <select id="selectByEventId"
+            resultType="com.aiexplorer.researchagent.infrastructure.persistence.entity.outbox.OutboxEventEntity">
+        SELECT
+            <include refid="Base_Column_List"/>
+        FROM outbox_event
+        WHERE event_id = #{eventId}
+    </select>
+
+    <!-- 补偿扫描主路径：走联合索引 idx_outbox_event_status_next_retry -->
+    <select id="selectPendingReady"
+            resultType="com.aiexplorer.researchagent.infrastructure.persistence.entity.outbox.OutboxEventEntity">
+        SELECT
+            <include refid="Base_Column_List"/>
+        FROM outbox_event
+        WHERE status = 'PENDING'
+          AND next_retry_at &lt;= #{now}
+        ORDER BY created_at ASC
+        LIMIT #{limit}
+    </select>
+
+    <select id="selectRecent"
+            resultType="com.aiexplorer.researchagent.infrastructure.persistence.entity.outbox.OutboxEventEntity">
+        SELECT
+            <include refid="Base_Column_List"/>
+        FROM outbox_event
+        <where>
+            <if test="status != null and status != ''">
+                AND status = #{status}
+            </if>
+        </where>
+        ORDER BY created_at DESC
+        LIMIT #{limit}
+    </select>
+
+    <!-- 仅允许从 PENDING 流转到 SENT，避免并发重复标记 -->
+    <update id="markSent">
+        UPDATE outbox_event
+        SET
+            status     = 'SENT',
+            sent_at    = #{sentAt},
+            last_error = NULL,
+            updated_at = #{updatedAt}
+        WHERE event_id = #{eventId}
+          AND status = 'PENDING'
+    </update>
+
+    <update id="markRetryFailed">
+        UPDATE outbox_event
+        SET
+            status        = #{status},
+            retry_count   = #{retryCount},
+            next_retry_at = #{nextRetryAt},
+            last_error    = #{lastError},
+            updated_at    = #{updatedAt}
+        WHERE event_id = #{eventId}
+          AND status = 'PENDING'
+    </update>
+
+    <update id="resetForManualRetry">
+        UPDATE outbox_event
+        SET
+            status        = 'PENDING',
+            retry_count   = 0,
+            next_retry_at = #{now},
+            last_error    = NULL,
+            updated_at    = #{now}
+        WHERE event_id = #{eventId}
+          AND status IN ('DEAD', 'PENDING')
+    </update>
+
+    <select id="countByStatus" resultType="long">
+        SELECT COUNT(1)
+        FROM outbox_event
+        WHERE status = #{status}
+    </select>
+
+</mapper>
