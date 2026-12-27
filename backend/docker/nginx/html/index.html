@@ -1,0 +1,13 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <title>AI Agent Explorer - A7 Nginx Gateway</title>
+</head>
+<body>
+  <h1>AI Agent Explorer · A7 Nginx 边缘网关演练页</h1>
+  <p>本静态页用于验证 Nginx sendfile 零拷贝、Gzip 文本压缩（Content-Encoding: gzip）与 Cache-Control 强缓存响应头。</p>
+  <p>演示路由：/demo/lb（2:1 加权轮询负载均衡）｜ /demo/limited（limit_req 漏桶限流 429）｜ /api/（反向代理本地 Spring Boot 8080）｜ /api/research/stream（SSE 流式防缓冲 proxy_buffering off）。</p>
+  <p>Padding text to ensure body exceeds gzip_min_length (256 bytes): Elasticsearch, Kafka, Redis, PostgreSQL, Netty epoll Reactor, Nginx reverse proxy load balancing and rate limiting.</p>
+</body>
+</html>
