@@ -112,7 +112,26 @@ management:
       exposure:
         # 第 5 课（2026-10-01）：暴露 env 端点，用于观察配置"来源与取值"（热更新实验观测窗）
         # ★ 生产环境不建议暴露 env（可能泄漏配置明细）——学习环境临时开放
-        include: health,info,env,metrics     # SB5/L7：暴露 health/info/metrics（观察探针/模块信息/业务指标）
+        # A8（2026-12-27）：新增 prometheus 端点，供 Docker Prometheus 定时抓取时序指标
+        include: health,info,env,metrics,prometheus
+  metrics:
+    tags:
+      # A8：给所有导出的 Prometheus 指标统一打上 application 标签，便于 Grafana 多服务筛选
+      application: ${spring.application.name}
+    distribution:
+      percentiles-histogram:
+        # A8：开启 HTTP 请求与压测对比接口的直方图桶（_bucket），支持 PromQL histogram_quantile 算 P95/P99
+        http.server.requests: true
+        a8.bench.duration: true
+        tag.api.duration: true
+  tracing:
+    # A8：默认关闭链路追踪（保证单元测试与不启 Zipkin 时零连接报错）；启动可观测栈时设 APP_TRACING_ENABLED=true 开启
+    enabled: ${APP_TRACING_ENABLED:false}
+    sampling:
+      probability: ${APP_TRACING_SAMPLING_PROBABILITY:1.0}
+  zipkin:
+    tracing:
+      endpoint: ${ZIPKIN_ENDPOINT:http://localhost:9411/api/v2/spans}
 
 mybatis:
   # 递归匹配子目录（练习 XML 在 mapper/requestPipline/ 下；只写 mapper/*.xml 会扫不到子目录）
@@ -121,6 +140,9 @@ mybatis:
     map-underscore-to-camel-case: true
 
 logging:
+  pattern:
+    # A8：在日志级别中自动附加 [服务名,traceId,spanId]，打通 Logs 与 Zipkin Traces 关联排查
+    level: "%5p [${spring.application.name:},%X{traceId:-},%X{spanId:-}]"
   level:
     root: INFO
     # 打印 JPA(Hibernate) 生成的 SQL 与参数，便于与 MyBatis 对照

@@ -46,11 +46,12 @@ public class TagMetrics {
                 .increment();
     }
 
-    /** 记录接口耗时（Timer 同时统计调用次数、总耗时与最大耗时）。 */
+    /** 记录接口耗时（Timer 同时统计调用次数、总耗时、最大耗时与 Prometheus 直方图分位桶）。 */
     public void recordApiDuration(String methodName, long durationMs) {
         Timer.builder(METRIC_API_DURATION)
                 .description("标签域 HTTP 接口响应耗时")
                 .tag("method", methodName)
+                .publishPercentileHistogram()
                 .register(meterRegistry)
                 .record(durationMs, TimeUnit.MILLISECONDS);
     }

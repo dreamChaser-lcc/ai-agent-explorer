@@ -16,6 +16,7 @@
 | `JucDeepDiveLab.java` | **A3 · JUC 并发底层实验台**（JMM 可见性与重排 / CAS ABA / 手写 AQS 锁 / CHM 陷阱 / ThreadLocal 串数据 / CompletableFuture） | `java JucDeepDiveLab all` |
 | `HighConcurrencyRpcLab.java` | **A5 · 高并发与 RPC 底层实验台**（秒杀超卖 vs Lua 原子预扣 / 64-bit 雪花算法与时钟回拨 / 分库分表基因法 / 手写 Mini-RPC 二进制帧协议） | `java HighConcurrencyRpcLab all` |
 | `NetworkNettyLab.java` | **A7 · 网络底层与 IO 多路复用实验台**（TCP 粘包 vs 定长帧拆包 / 单线程 NIO Selector `WEPoll`/`epoll` 扛 20 长连接 / 32MB 零拷贝对比） | `java NetworkNettyLab all` |
+| `HttpLoadBenchLab.java` | **A8 · 零依赖 Java 21 高并发 HTTP 压测器**（Keep-Alive 连接池 + 真实 QPS + P50/P90/P95/P99 分位统计 + DB SQL/缓存内省） | `java HttpLoadBenchLab <URL> <total> <concurrency>` |
 
 ## 编译运行
 
@@ -34,6 +35,7 @@ java "-Dstdout.encoding=UTF-8" JvmTroubleshootLab classloader # A2 靶场（支�
 java JucDeepDiveLab all                                       # A3 并发实验台（支持 jmm/cas-aba/aqs/chm/threadlocal/cf/all）
 java HighConcurrencyRpcLab all                                # A5 高并发与 RPC 实验台（支持 seckill/snowflake/sharding/mini-rpc/all）
 java NetworkNettyLab all                                      # A7 网络底层实验台（支持 sticky/nio-selector/zero-copy/all）
+java "-Dstdout.encoding=UTF-8" HttpLoadBenchLab "http://127.0.0.1:8080/api/v1/observability/bench/optimized?limit=20" 400 20 20 # A8 高并发 HTTP 压测器
 ```
 
 > 控制台中文乱码时：先 `chcp 65001`，或加 `-Dfile.encoding=UTF-8`。
@@ -48,6 +50,7 @@ java NetworkNettyLab all                                      # A7 网络底层�
 | JUC 并发底层原理深挖（JMM / AQS / 锁升级 / ThreadLocal / CF） | `docs/高级后端进阶/A3·JUC并发底层原理深挖.md` |
 | 高并发系统设计与 RPC 底层（秒杀 / 多级缓存 / Snowflake / 分库分表 / Mini-RPC） | `docs/高级后端进阶/A5·高并发系统设计与RPC底层.md`、`docs/开发速查手册/04·Redis命令与排障.md` |
 | 网络底层、Netty 与 Nginx 实战（TCP 粘包 / `epoll` Reactor / 零拷贝 / Docker Nginx） | `docs/高级后端进阶/A7·网络底层Netty与Nginx实战.md`、`docs/开发速查手册/16·Nginx命令与配置精读.md` |
+| 可观测全栈大盘与性能压测闭环（Prometheus / Grafana / Zipkin / N+1 压测优化） | `docs/高级后端进阶/A8·可观测全栈大盘与性能压测闭环.md`、`docs/开发速查手册/17·Prometheus与PromQL可观测速查.md` |
 
 ## 约定
 

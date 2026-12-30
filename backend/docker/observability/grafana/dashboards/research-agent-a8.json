@@ -1,0 +1,151 @@
+{
+  "id": null,
+  "uid": "a8-research-agent-overview",
+  "title": "AI Agent Explorer · A8 可观测全栈与压测对比大盘",
+  "tags": ["a8", "spring-boot", "jvm", "prometheus"],
+  "timezone": "browser",
+  "schemaVersion": 39,
+  "version": 1,
+  "refresh": "5s",
+  "time": {
+    "from": "now-15m",
+    "to": "now"
+  },
+  "panels": [
+    {
+      "id": 1,
+      "type": "timeseries",
+      "title": "1. HTTP 实时吞吐 QPS（按状态码分组）",
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 0 },
+      "datasource": { "type": "prometheus", "uid": "prometheus-a8" },
+      "fieldConfig": {
+        "defaults": { "unit": "reqps" }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by (status) (rate(http_server_requests_seconds_count{application=\"research-agent-backend\"}[30s]))",
+          "legendFormat": "HTTP {{status}}"
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "type": "timeseries",
+      "title": "2. A8 压测前后 P99 延迟对比（naive N+1 vs optimized 批量+缓存）",
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 0 },
+      "datasource": { "type": "prometheus", "uid": "prometheus-a8" },
+      "fieldConfig": {
+        "defaults": { "unit": "ms" }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "histogram_quantile(0.99, sum by (le, mode) (rate(a8_bench_duration_seconds_bucket{application=\"research-agent-backend\"}[1m]))) * 1000",
+          "legendFormat": "P99 · {{mode}}"
+        },
+        {
+          "refId": "B",
+          "expr": "histogram_quantile(0.50, sum by (le, mode) (rate(a8_bench_duration_seconds_bucket{application=\"research-agent-backend\"}[1m]))) * 1000",
+          "legendFormat": "P50 · {{mode}}"
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "type": "stat",
+      "title": "3. A8 累计数据库 SQL 往返次数（越低越省 DB）",
+      "gridPos": { "h": 7, "w": 8, "x": 0, "y": 8 },
+      "datasource": { "type": "prometheus", "uid": "prometheus-a8" },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by (mode) (a8_bench_db_queries_total{application=\"research-agent-backend\"})",
+          "legendFormat": "{{mode}} SQL 次数"
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "type": "gauge",
+      "title": "4. A8 优化路径缓存命中率（%）",
+      "gridPos": { "h": 7, "w": 8, "x": 8, "y": 8 },
+      "datasource": { "type": "prometheus", "uid": "prometheus-a8" },
+      "fieldConfig": {
+        "defaults": { "unit": "percent", "min": 0, "max": 100 }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "(sum(a8_bench_cache_requests_total{application=\"research-agent-backend\",result=\"hit\"}) / clamp_min(sum(a8_bench_cache_requests_total{application=\"research-agent-backend\"}), 1)) * 100",
+          "legendFormat": "Cache Hit %"
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "type": "timeseries",
+      "title": "5. HikariCP 数据库连接池状态（活跃 / 等待 / 上限）",
+      "gridPos": { "h": 7, "w": 8, "x": 16, "y": 8 },
+      "datasource": { "type": "prometheus", "uid": "prometheus-a8" },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "hikaricp_connections_active{application=\"research-agent-backend\"}",
+          "legendFormat": "Active 活跃连接"
+        },
+        {
+          "refId": "B",
+          "expr": "hikaricp_connections_pending{application=\"research-agent-backend\"}",
+          "legendFormat": "Pending 排队线程"
+        },
+        {
+          "refId": "C",
+          "expr": "hikaricp_connections_max{application=\"research-agent-backend\"}",
+          "legendFormat": "Max 最大上限"
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "type": "timeseries",
+      "title": "6. JVM 堆内存使用趋势（Heap Used vs Committed）",
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 15 },
+      "datasource": { "type": "prometheus", "uid": "prometheus-a8" },
+      "fieldConfig": {
+        "defaults": { "unit": "bytes" }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum(jvm_memory_used_bytes{application=\"research-agent-backend\",area=\"heap\"})",
+          "legendFormat": "Heap Used"
+        },
+        {
+          "refId": "B",
+          "expr": "sum(jvm_memory_committed_bytes{application=\"research-agent-backend\",area=\"heap\"})",
+          "legendFormat": "Heap Committed"
+        }
+      ]
+    },
+    {
+      "id": 7,
+      "type": "timeseries",
+      "title": "7. JVM GC 暂停速率与线程数",
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 15 },
+      "datasource": { "type": "prometheus", "uid": "prometheus-a8" },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "rate(jvm_gc_pause_seconds_sum{application=\"research-agent-backend\"}[1m]) * 1000",
+          "legendFormat": "GC 停顿 ms/s"
+        },
+        {
+          "refId": "B",
+          "expr": "jvm_threads_live_threads{application=\"research-agent-backend\"}",
+          "legendFormat": "Live Threads"
+        }
+      ]
+    }
+  ]
+}

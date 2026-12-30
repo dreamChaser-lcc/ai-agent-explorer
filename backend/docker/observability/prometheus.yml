@@ -1,0 +1,25 @@
+# ============================================================
+# A8 Prometheus 采集配置（backend/docker/observability/prometheus.yml）
+# ============================================================
+global:
+  # 抓取间隔：学习与压测环境设为 5s（曲线响应极快）；生产环境通常为 15s~30s
+  scrape_interval: 5s
+  # 告警规则评估周期
+  evaluation_interval: 5s
+
+scrape_configs:
+  # 1. 监控 Prometheus 自身健康与采集开销
+  - job_name: "prometheus"
+    static_configs:
+      - targets: ["localhost:9090"]
+
+  # 2. 抓取本地宿主机运行的 Spring Boot 后端 /actuator/prometheus 指标
+  - job_name: "research-agent-backend"
+    metrics_path: "/actuator/prometheus"
+    scrape_interval: 5s
+    scrape_timeout: 4s
+    static_configs:
+      - targets: ["host.docker.internal:8080"]
+        labels:
+          env: "dev-docker"
+          service: "research-agent-backend"

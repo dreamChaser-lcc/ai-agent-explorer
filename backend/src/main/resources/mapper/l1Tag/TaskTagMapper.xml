@@ -65,4 +65,19 @@
         WHERE tag_id = #{tagId}
     </select>
 
+    <!-- ==================== A8 批量聚合：单条 SQL 消除 N+1 查库（标签 + 关联任务数） ==================== -->
+    <select id="selectTagSummaryBatch"
+            resultType="com.aiexplorer.researchagent.infrastructure.persistence.entity.l1Tag.TagSummaryPo">
+        SELECT
+            t.id AS tag_id,
+            t.name AS tag_name,
+            t.status AS status,
+            COUNT(tt.task_id) AS task_count
+        FROM l1_tag t
+        LEFT JOIN task_tag tt ON tt.tag_id = t.id
+        GROUP BY t.id, t.name, t.status, t.create_time
+        ORDER BY t.create_time DESC, t.id ASC
+        LIMIT #{limit}
+    </select>
+
 </mapper>

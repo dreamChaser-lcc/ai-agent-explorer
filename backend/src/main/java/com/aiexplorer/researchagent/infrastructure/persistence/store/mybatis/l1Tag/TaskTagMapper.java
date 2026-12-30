@@ -8,6 +8,7 @@ import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
 
 import com.aiexplorer.researchagent.infrastructure.persistence.entity.l1Tag.TagEntity;
+import com.aiexplorer.researchagent.infrastructure.persistence.entity.l1Tag.TagSummaryPo;
 import com.aiexplorer.researchagent.infrastructure.persistence.entity.l1Tag.TaskBriefEntity;
 
 /**
@@ -48,4 +49,7 @@ public interface TaskTagMapper {
 
     /** 统计标签下的任务数（与 selectTasksByTagId 同条件）。 */
     long countTasksByTagId(@Param("tagId") UUID tagId);
+
+    /** A8 批量聚合查询：单条 LEFT JOIN + GROUP BY 一次性查出标签列表及各自关联的任务数（消除 N+1 查库）。 */
+    List<TagSummaryPo> selectTagSummaryBatch(@Param("limit") int limit);
 }

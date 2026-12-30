@@ -159,6 +159,20 @@
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-actuator</artifactId>
         </dependency>
+        <!-- A8 可观测全栈（2026-12-27）：Prometheus 指标导出（自动激活 /actuator/prometheus） -->
+        <dependency>
+            <groupId>io.micrometer</groupId>
+            <artifactId>micrometer-registry-prometheus</artifactId>
+        </dependency>
+        <!-- A8 分布式链路追踪（Spring Boot 3 原生 Micrometer Tracing + Brave + Zipkin 上报，默认由开关控制） -->
+        <dependency>
+            <groupId>io.micrometer</groupId>
+            <artifactId>micrometer-tracing-bridge-brave</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>io.zipkin.reporter2</groupId>
+            <artifactId>zipkin-reporter-brave</artifactId>
+        </dependency>
 
         <!-- T3 接口文档：SpringDoc OpenAPI 3（官方 Swagger UI）
              · 访问 /swagger-ui.html（UI）与 /v3/api-docs（JSON spec）

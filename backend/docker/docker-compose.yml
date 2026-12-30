@@ -339,9 +339,78 @@ services:
     environment:
       TZ: Asia/Shanghai
 
+  # ------------------------------------------------------------
+  # Prometheus 2.55（A8：时序指标拉取与 PromQL 查询引擎）
+  #  挂在 observability profile 下，默认不启；需要时一键拉起全套可观测栈（显式指定服务名防误启容器版 backend）：
+  #    docker compose --profile observability up -d prometheus grafana zipkin
+  #  访问 http://127.0.0.1:9090（每 5 秒抓取宿主机后端 /actuator/prometheus）
+  # ------------------------------------------------------------
+  prometheus:
+    image: docker.m.daocloud.io/prom/prometheus:v2.55.1
+    container_name: research-prometheus
+    profiles:
+      - observability
+    ports:
+      - "9090:9090"
+    command:
+      - "--config.file=/etc/prometheus/prometheus.yml"
+      - "--storage.tsdb.retention.time=7d"
+      - "--web.enable-lifecycle"
+    volumes:
+      - ./observability/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prometheus-data:/prometheus
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    environment:
+      TZ: Asia/Shanghai
+
+  # ------------------------------------------------------------
+  # Grafana 11.3（A8：可视化监控大盘，已自动预置 Prometheus 数据源与 A8 专属大盘）
+  #  端口映射 3001:3000（刻意避开前端 Next.js 默认的 3000 端口）
+  #  访问 http://127.0.0.1:3001（学习环境开启免密匿名 Admin，生产务必关闭并改密）
+  # ------------------------------------------------------------
+  grafana:
+    image: docker.m.daocloud.io/grafana/grafana:11.3.1
+    container_name: research-grafana
+    profiles:
+      - observability
+    ports:
+      - "3001:3000"
+    environment:
+      TZ: Asia/Shanghai
+      GF_SECURITY_ADMIN_USER: admin
+      GF_SECURITY_ADMIN_PASSWORD: admin
+      GF_AUTH_ANONYMOUS_ENABLED: "true"
+      GF_AUTH_ANONYMOUS_ORG_ROLE: Admin
+      GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /var/lib/grafana/dashboards/research-agent-a8.json
+    volumes:
+      - ./observability/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./observability/grafana/dashboards:/var/lib/grafana/dashboards:ro
+      - grafana-data:/var/lib/grafana
+    depends_on:
+      - prometheus
+
+  # ------------------------------------------------------------
+  # Zipkin 3.4（A8：轻量分布式链路追踪 UI 与 Span 收集器，对接 Spring Boot 3 Micrometer Tracing）
+  #  访问 http://127.0.0.1:9411（纯内存存储，限制 256MB 堆，秒级启动、随时可停）
+  # ------------------------------------------------------------
+  zipkin:
+    image: docker.m.daocloud.io/openzipkin/zipkin:3.4.2
+    container_name: research-zipkin
+    profiles:
+      - observability
+    ports:
+      - "9411:9411"
+    environment:
+      TZ: Asia/Shanghai
+      STORAGE_TYPE: mem
+      JAVA_OPTS: "-Xms128m -Xmx256m"
+
 volumes:
   pg-data:
   kafka-data:
   mysql-xxl-data:
   redisinsight-data:
   es-data:
+  prometheus-data:
+  grafana-data:
