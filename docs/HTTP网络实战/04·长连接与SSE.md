@@ -2,7 +2,7 @@
 
 > **定位**：HTTP 网络专题第四课——彻底讲清 HTTP 传输层从 **1.0 短连接 → 1.1 `Keep-Alive`（与队头阻塞）→ HTTP/2 多路复用 → HTTP/3 QUIC** 的演进脉络，并深度解剖 AI 时代与本项目核心在用的 **SSE（Server-Sent Events）单向流式协议**（串联 1.0 基础版 `TaskProgressStreamService` → 2.0 生产版 A9 `A9AiStreamGovernanceService` 断线秒停推理 + `Last-Event-ID` 断点续传 + Nginx `proxy_buffering off` 必改红线）。
 > **状态**：⬜ 未学习（讲义已按 v1.8.0 就绪，待逐课精读）
-> **返回总纲**：[00 · HTTP 与网络实战总纲](./00·课程总纲.md) ｜ **上一课**：[03 · 状态码全景](./03·状态码全景.md) ｜ **下一课**：[05 · HTTPS 握手与证书信任链](./05·HTTPS握手.md) ｜ **强关联进阶**：[A7 · 网络底层 Netty 与 Nginx](../高级后端进阶/A7·网络底层Netty与Nginx实战.md) / [A9 · AI 与 Java Agent 生产化](../高级后端进阶/A9·AI与JavaAgent生产化加分项.md)
+> **返回总纲**：[00 · HTTP 与网络实战总纲](./00·课程总纲.md) ｜ **上一课**：[03 · 状态码全景](./03·状态码全景.md) ｜ **下一课**：[04B · WebSocket 原理与高可靠不丢消息实战](./04B·WebSocket原理与高可靠不丢消息实战.md) ｜ **强关联进阶**：[A7 · 网络底层 Netty 与 Nginx](../高级后端进阶/A7·网络底层Netty与Nginx实战.md) / [A9 · AI 与 Java Agent 生产化](../高级后端进阶/A9·AI与JavaAgent生产化加分项.md)
 
 ---
 
@@ -21,6 +21,7 @@
 - [六、面试必答验收清单](#http4-6)
 - [七、涉及文件索引](#http4-7)
 - [八、常见疑问与问答记录（Q&A）](#http4-8)
+  - [Q1：工作中遇到的 WebSocket 消息经常“有时收到、有时收不到”，是技术难还是协议天生无法避免的缺陷？](#http4-qa-1)
 
 <details>
 <summary>📖 <strong>本篇高频术语速查（点击展开，忘词 1 秒复查：Keep-Alive / HOL Blocking / HTTP/2 / QUIC / SSE / Last-Event-ID / TTFT 等）</strong></summary>
@@ -317,4 +318,14 @@ data:{"message":"SSE 连接已建立","taskId":"aaaaaaaa-0000-0000-0000-00000000
 <a id="http4-8"></a>
 ## 八、常见疑问与问答记录（Q&A）
 
-> 后续精读本课或做 SSE 实操时产生的追问（如“前端用 `fetch` 怎么既带 `Authorization` Header 又读 SSE 流，因为原生 `EventSource` 不能自定义 Header？”、“Spring WebFlux `Flux<ServerSentEvent>` vs `SseEmitter` 区别？”等），均按 `Q1 / Q2` 详细沉淀于此。
+<a id="http4-qa-1"></a>
+### Q1：工作中遇到的 WebSocket 消息经常“有时收到、有时收不到”，是技术难还是协议天生无法避免的缺陷？
+
+- **核心结论**：WebSocket 协议本身跑在可靠的 TCP 上，并不存在“随机丢包”的天生缺陷；真正导致线上消息时有时无的，是 WebSocket 属于**强有状态长连接**，一旦直接把单机 Demo 放进公司多节点生产环境，就会撞上 **6 大典型工程坑**：
+  1. **多实例集群把 Session 存在单机内存 Map 里**（最常见 50% 丢消息，须用 Redis Pub/Sub / MQ 跨机广播）；
+  2. **Nginx 默认 `proxy_read_timeout 60s` 静默掐断 + NAT TCP 半开连接假在线**（须配齐 `Upgrade` 头 + 应用层每 25s `ping/pong` 心跳超时主动判死重连）；
+  3. **弱网闪断空窗期 + 后端发完即忘**（物理闪断客观存在，须靠“递增 `seq` 落库 + 重连 `onopen` 调 HTTP 凭 `lastMsgId` 补拉 + 去重/ACK”推拉结合根治）；
+  4. **Java 多线程并发调同一个 `Session.sendText()` 抛 `TEXT_FULL_WRITING` 异常被吞**（须用 `ConcurrentWebSocketSessionDecorator` 串行保护）；
+  5. **多标签页/多端登录按 `userId` 单值覆盖且 `onClose` 粗暴 `remove(userId)` 误删活连接**（须改用 `Map<userId, Set<Session>>` 精准按 `sessionId` 移除）；
+  6. **单条消息超过 Tomcat 默认 8KB 缓冲区触发 `1009` 静默断连**。
+- **完整深入专题课**：本问题极其高频且重要，已单独开设完整专题大课配齐 **RFC 6455 帧解码、6 大元凶架构对比图、Spring/Nginx/前端生产代码骨架、Chrome DevTools 3 步破案清单与可运行实验 `WebSocketDeepDiveLab.java`**，详见 👉 **[04B · WebSocket 原理与生产级高可靠不丢消息实战](./04B·WebSocket原理与高可靠不丢消息实战.md)**。
