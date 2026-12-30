@@ -27,6 +27,29 @@
   - [Q2：这个 IO 多路复用（`epoll`）和 Redis 为什么快是同一个原理吗？Redis 6.0+ 多线程又改了什么？](#a7-qa-2)
   - [Q3：文档中反复出现的 FD（文件描述符）到底是什么？为什么网络连接也叫“文件”？](#a7-qa-3)
 
+<details>
+<summary>📖 <strong>本篇高频术语速查（点击展开，忘词 1 秒复查：IO / FD / epoll / 2MSL / NAT / SSE 等）</strong></summary>
+
+| 术语 / 简写 | 英文全称 | 一句大白话记住它 |
+|---|---|---|
+| **`IO`** | Input / Output | 内存与网卡/硬盘等慢设备之间的数据搬运（前端 `fetch` / `fs.readFile` 就是 IO） |
+| **`FD`** | File Descriptor | OS 发给进程的非负整数号码牌（Linux 一切皆文件，每条 TCP 连接占 1 张牌） |
+| **`ulimit -n`** | Open Files Limit | Linux 限制单进程最多能领多少张 FD 号码牌，用光报 `Too many open files` |
+| **`BIO / NIO`** | Blocking / Non-blocking I/O | BIO = 1 连接 1 线程傻等；NIO = 非阻塞不卡线程，1 线程管多连接 |
+| **`epoll` & `ET/LT`** | Event Poll / Edge & Level Triggered | Linux 高并发底座（网卡中断回调进就绪链表）；LT 未读完一直提醒，ET 只提醒 1 次 |
+| **`EAGAIN`** | Error Again | 非阻塞读返回信号：“当前内核缓冲区已读空、暂无更多数据” |
+| **`C10K / C100K`** | Concurrent 10K / 100K Connections | 单机同时扛住 1 万 / 10 万条并发长连接问题 |
+| **`TIME_WAIT / 2MSL`** | 2 × Maximum Segment Lifetime | 主动关连接一方需等两倍报文最大生存时间（通常 60s）才回收端口 |
+| **`CLOSE_WAIT`** | Close Wait | 对方已发 FIN 断连，但你的代码忘了 `close()` 泄漏连接 |
+| **`MTU / MSS`** | Max Transmission / Segment Size | 以太网单包上限 1500B（MTU），TCP 单段有效载荷上限 1460B（MSS） |
+| **`DMA / mmap`** | Direct Memory Access / Memory Map | 硬件直搬零拷贝 / 磁盘文件内存映射 |
+| **`NAT`** | Network Address Translation | 局域网多台设备共用 1 个公网出口 IP（易导致 Nginx `ip_hash` 流量倾斜） |
+| **`SSE`** | Server-Sent Events | 基于 HTTP 长连接的服务端打字机流推送（Nginx 必须 `proxy_buffering off`） |
+
+> 完整 80+ 全站术语按字母/领域查：[18 · 后端高频术语与英文简写速查词典](../开发速查手册/18·后端高频术语与英文简写速查词典.md)
+
+</details>
+
 ---
 
 <a id="a7-1"></a>
