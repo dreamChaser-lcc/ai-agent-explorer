@@ -18,6 +18,8 @@
 | `NetworkNettyLab.java` | **A7 · 网络底层与 IO 多路复用实验台**（TCP 粘包 vs 定长帧拆包 / 单线程 NIO Selector `WEPoll`/`epoll` 扛 20 长连接 / 32MB 零拷贝对比） | `java NetworkNettyLab all` |
 | `HttpLoadBenchLab.java` | **A8 · 零依赖 Java 21 高并发 HTTP 压测器**（Keep-Alive 连接池 + 真实 QPS + P50/P90/P95/P99 分位统计 + DB SQL/缓存内省） | `java HttpLoadBenchLab <URL> <total> <concurrency>` |
 | `HttpRequestLifecycleLab.java` | **HTTP 06 · 零依赖「Mini-Tomcat + Mini-MVC + Mini-AOP」全链路透明透视器**（NIO Selector → Worker 线程池 → HTTP 解析 → Filter 洋葱与 MDC → 反射路由/AOP → 全局异常 400/401/200 三对照） | `java HttpRequestLifecycleLab demo` / `server` |
+| `SkipListGraphLab.java` | **数据结构 09 · 跳表与图实验台**（`p=0.25` 可视化多层跳表与查找轨迹 / `ConcurrentSkipListMap` vs 加锁 `TreeMap` 并发吞吐对决 / DAG 拓扑排序与循环依赖环检测） | `java SkipListGraphLab all` |
+| `WebSocketDeepDiveLab.java` | **HTTP 04B · WebSocket 协议与高可靠不丢消息实验台**（JDK 21 真客户端 RFC 6455 `101` 握手与帧头/掩码/Ping-Pong 解码 / 集群单机 Map 50% 丢消息与多标签页误删复现修复 / 断线 `lastMsgId` 补拉与去重闭环） | `java WebSocketDeepDiveLab all` |
 
 ## 编译运行
 
@@ -38,6 +40,8 @@ java HighConcurrencyRpcLab all                                # A5 高并发与 
 java NetworkNettyLab all                                      # A7 网络底层实验台（支持 sticky/nio-selector/zero-copy/all）
 java "-Dstdout.encoding=UTF-8" HttpLoadBenchLab "http://127.0.0.1:8080/api/v1/observability/bench/optimized?limit=20" 400 20 20 # A8 高并发 HTTP 压测器
 java HttpRequestLifecycleLab demo                              # HTTP 06 全链路透视（200 穿透 / 401 Filter 拦截 / 400 全局异常；可传 server 18090 常驻监听）
+java SkipListGraphLab all                                      # 数据结构 09 跳表与图实验台（支持 skiplist/bench/dag/all）
+java WebSocketDeepDiveLab all                                  # HTTP 04B WebSocket 协议帧 + 集群广播 + 零丢消息补拉闭环（支持 rfc/cluster/reliable/all）
 ```
 
 > 控制台中文乱码时：先 `chcp 65001`，或加 `-Dfile.encoding=UTF-8`。
@@ -54,6 +58,8 @@ java HttpRequestLifecycleLab demo                              # HTTP 06 全链�
 | 网络底层、Netty 与 Nginx 实战（TCP 粘包 / `epoll` Reactor / 零拷贝 / Docker Nginx） | `docs/高级后端进阶/A7·网络底层Netty与Nginx实战.md`、`docs/开发速查手册/16·Nginx命令与配置精读.md` |
 | 可观测全栈大盘与性能压测闭环（Prometheus / Grafana / Zipkin / N+1 压测优化） | `docs/高级后端进阶/A8·可观测全栈大盘与性能压测闭环.md`、`docs/开发速查手册/17·Prometheus与PromQL可观测速查.md` |
 | 从 URL 到响应全链路解剖（OS 内核 → Tomcat → Filter/MDC/Security → MVC/AOP → DB 回包） | `docs/HTTP网络实战/06·从URL到响应.md` |
+| 跳表、图与全栈数据结构收网地图（跳表随机层高 / Redis ZSET / 并发跳表 / DAG 拓扑排序） | `docs/数据结构实战/09·图与收网：知识地图.md` |
+| WebSocket 原理与高可靠不丢消息实战（RFC 6455 握手与帧 / 6 大丢消息元凶 / 推拉结合） | `docs/HTTP网络实战/04B·WebSocket原理与高可靠不丢消息实战.md` |
 
 ## 约定
 
