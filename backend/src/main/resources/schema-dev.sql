@@ -296,3 +296,37 @@ CREATE TABLE IF NOT EXISTS outbox_event (
 CREATE UNIQUE INDEX IF NOT EXISTS uk_outbox_event_event_id ON outbox_event (event_id);
 CREATE INDEX IF NOT EXISTS idx_outbox_event_status_next_retry ON outbox_event (status, next_retry_at);
 CREATE INDEX IF NOT EXISTS idx_outbox_event_created_at ON outbox_event (created_at);
+
+-- ============================================================
+-- A9 AI + Java Agent 生产化加分项（RAG 知识分块表 + Token 审计表，与 V10 同步）
+-- ============================================================
+CREATE TABLE IF NOT EXISTS a9_rag_chunk (
+    id             UUID         PRIMARY KEY,
+    doc_id         VARCHAR(64)  NOT NULL,
+    doc_title      VARCHAR(200) NOT NULL,
+    chunk_index    INT          NOT NULL,
+    content        TEXT         NOT NULL,
+    embedding_json TEXT         NOT NULL,
+    token_count    INT          NOT NULL,
+    created_at     TIMESTAMP WITH TIME ZONE NOT NULL
+);
+
+CREATE UNIQUE INDEX IF NOT EXISTS uk_a9_rag_chunk_doc_idx ON a9_rag_chunk (doc_id, chunk_index);
+CREATE INDEX IF NOT EXISTS idx_a9_rag_chunk_created_at ON a9_rag_chunk (created_at);
+
+CREATE TABLE IF NOT EXISTS a9_llm_token_audit (
+    id                 UUID             PRIMARY KEY,
+    user_id            VARCHAR(64)      NOT NULL,
+    trace_id           VARCHAR(64)      NULL,
+    requested_model    VARCHAR(64)      NOT NULL,
+    actual_model       VARCHAR(64)      NOT NULL,
+    degraded           BOOLEAN          NOT NULL DEFAULT FALSE,
+    prompt_tokens      INT              NOT NULL,
+    completion_tokens  INT              NOT NULL,
+    total_tokens       INT              NOT NULL,
+    estimated_cost_usd DOUBLE PRECISION NOT NULL,
+    status             VARCHAR(32)      NOT NULL,
+    created_at         TIMESTAMP WITH TIME ZONE NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS idx_a9_token_audit_user_created ON a9_llm_token_audit (user_id, created_at);

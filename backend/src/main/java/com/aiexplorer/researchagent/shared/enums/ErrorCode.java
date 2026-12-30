@@ -101,6 +101,17 @@ public enum ErrorCode {
     /** 机密笔记不存在（A1 安全演示域，HTTP 404）。 */
     NOTE_NOT_FOUND("NOTE_NOT_FOUND", "笔记不存在", HttpStatus.NOT_FOUND),
 
+    /* ---------- AI Agent 生产治理与安全防线（A9 高级后端进阶） ---------- */
+
+    /** 检测到 Prompt 注入/越狱攻击意图（HTTP 400）。 */
+    PROMPT_INJECTION_DETECTED("PROMPT_INJECTION_DETECTED", "检测到疑似 Prompt 注入攻击，请求已拦截", HttpStatus.BAD_REQUEST),
+
+    /** 试图调用未在沙箱白名单授权的危险 Tool（HTTP 403）。 */
+    TOOL_NOT_ALLOWED("TOOL_NOT_ALLOWED", "请求调用的工具不在允许白名单内，已拒绝执行", HttpStatus.FORBIDDEN),
+
+    /** 用户/租户 AI Token 周期配额已超限（HTTP 429）。 */
+    TOKEN_QUOTA_EXCEEDED("TOKEN_QUOTA_EXCEEDED", "AI Token 配额已用尽，请稍后再试", HttpStatus.TOO_MANY_REQUESTS),
+
     /** 未预期异常（兜底 500）。 */
     INTERNAL_ERROR("INTERNAL_ERROR", "服务器内部错误", HttpStatus.INTERNAL_SERVER_ERROR);
 

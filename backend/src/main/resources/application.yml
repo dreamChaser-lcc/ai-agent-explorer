@@ -124,6 +124,9 @@ management:
         http.server.requests: true
         a8.bench.duration: true
         tag.api.duration: true
+        # A9：开启 AI 首字延迟 TTFT 与 RAG 检索耗时的直方图桶
+        ai.llm.ttft: true
+        ai.rag.search.duration: true
   tracing:
     # A8：默认关闭链路追踪（保证单元测试与不启 Zipkin 时零连接报错）；启动可观测栈时设 APP_TRACING_ENABLED=true 开启
     enabled: ${APP_TRACING_ENABLED:false}
